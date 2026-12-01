@@ -1,5 +1,4 @@
-// TikTok Live -> WebSocket -> game page
-// သုံးနည်း:  node server.js  သင့်_tiktok_username
+// TikTok Live <-> WebSocket <-> game page (index.html Settings Connect button compatible)
 process.on('uncaughtException', (err) => {
   console.error('UNCAUGHT EXCEPTION:', err?.message || err);
 });
@@ -11,11 +10,30 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
-const { TikTokLiveConnection, WebcastEvent } = require('tiktok-live-connector');
+const connectorPkg = require('tiktok-live-connector');
 
-const USERNAME = (process.argv[2] || process.env.TIKTOK_USERNAME || '').replace('@', '');
+const TikTokLiveConnection =
+  connectorPkg.TikTokLiveConnection ||
+  connectorPkg.WebcastPushConnection ||
+  connectorPkg.default;
+const WebcastEvent = connectorPkg.WebcastEvent || {
+  CHAT: 'chat',
+  LIKE: 'like',
+  MEMBER: 'member',
+  FOLLOW: 'follow',
+  SHARE: 'share',
+  GIFT: 'gift'
+};
+
+const DEFAULT_USERNAME = (process.argv[2] || process.env.TIKTOK_USERNAME || '').trim();
 const PORT = process.env.PORT || 3000;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.js': 'text/javascript' };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.js': 'text/javascript; charset=utf-8'
+};
 
 const server = http.createServer((req, res) => {
   try {
@@ -36,84 +54,179 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server });
-const send = (msg) => {
+
+function safeSend(ws, payload) {
   try {
-    const raw = JSON.stringify(msg);
-    wss.clients.forEach((c) => {
-      if (c.readyState === 1) c.send(raw);
-    });
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify(payload));
+    }
   } catch (err) {
     console.error('WS send error:', err?.message || err);
   }
-};
+}
+
+function broadcast(payload) {
+  wss.clients.forEach((c) => safeSend(c, payload));
+}
 
 const who = (d) => ({
-  id: d?.user?.userId || d?.userId || d?.uniqueId,
+  id: d?.user?.userId || d?.userId || d?.uniqueId || d?.nickname || 'viewer',
   name: d?.user?.nickname || d?.nickname || d?.user?.uniqueId || d?.uniqueId || 'viewer',
   pic: d?.user?.profilePicture?.url || (d?.user?.profilePicture?.urls || [])[0] || d?.profilePictureUrl || ''
 });
 
-let status = { type: 'status', ok: false, text: 'TikTok မချိတ်ရသေး' };
-const setStatus = (ok, text) => {
-  status = { type: 'status', ok, text };
-  send(status);
-  console.log(text);
-};
+let activeConn = null;
+let activeUsername = '';
+let reconnectTimer = null;
+let currentStatus = { type: 'status', status: 'offline', ok: false, message: 'Offline', text: 'TikTok မချိတ်ရသေး' };
 
-wss.on('connection', (ws) => {
-  try {
-    ws.send(JSON.stringify(status));
-  } catch (err) {
-    console.error('WS connect send error:', err?.message || err);
+function updateStatus(st, ok, message) {
+  currentStatus = { type: 'status', status: st, ok: !!ok, message, text: message };
+  broadcast(currentStatus);
+  console.log(`[${st}] ${message}`);
+}
+
+function stopConnection() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
   }
+  if (activeConn) {
+    try {
+      activeConn.removeAllListeners?.();
+      activeConn.disconnect?.();
+    } catch (err) {}
+    activeConn = null;
+  }
+}
+
+function startTikTok(rawUsername, isRetry = false) {
+  const cleanUser = String(rawUsername || '').trim();
+  if (!cleanUser) {
+    updateStatus('offline', false, 'Username မထည့်ရသေးပါ');
+    return;
+  }
+
+  // Keep leading @ if provided, or pass clean handle safely
+  const targetUser = cleanUser.startsWith('@') ? cleanUser : cleanUser;
+  activeUsername = targetUser;
+  stopConnection();
+
+  if (!isRetry) {
+    updateStatus('connecting', false, `Connecting ${targetUser}...`);
+  }
+
+  try {
+    if (typeof TikTokLiveConnection !== 'function') {
+      throw new Error('TikTokLiveConnection constructor not found');
+    }
+
+    const conn = new TikTokLiveConnection(targetUser, {
+      enableExtendedGiftInfo: true
+    });
+    activeConn = conn;
+
+    conn.on(WebcastEvent.CHAT, (d) => {
+      broadcast({ type: 'chat', user: who(d), nickname: who(d).name, uniqueId: who(d).id, comment: d?.comment || '' });
+    });
+
+    conn.on(WebcastEvent.LIKE, (d) => {
+      broadcast({ type: 'like', user: who(d), count: d?.likeCount || 1 });
+    });
+
+    conn.on(WebcastEvent.MEMBER, (d) => {
+      const u = who(d);
+      broadcast({ type: 'join', user: u, nickname: u.name, uniqueId: u.id });
+    });
+
+    conn.on(WebcastEvent.FOLLOW, (d) => {
+      broadcast({ type: 'follow', user: who(d) });
+    });
+
+    conn.on(WebcastEvent.SHARE, (d) => {
+      broadcast({ type: 'share', user: who(d) });
+    });
+
+    conn.on(WebcastEvent.GIFT, (d) => {
+      if (d?.giftType === 1 && !d?.repeatEnd) return;
+      const u = who(d);
+      const repeatCount = d?.repeatCount || 1;
+      const diamondCount = d?.diamondCount || 1;
+      broadcast({
+        type: 'gift',
+        user: u,
+        nickname: u.name,
+        uniqueId: u.id,
+        name: d?.giftName || 'Gift',
+        giftName: d?.giftName || 'Gift',
+        count: repeatCount,
+        repeatCount,
+        diamonds: diamondCount * repeatCount,
+        giftPictureUrl: d?.giftPictureUrl || ''
+      });
+    });
+
+    conn.on('disconnected', () => {
+      if (activeConn !== conn) return;
+      updateStatus('error', false, 'ပြတ်သွားသည်၊ ပြန်ချိတ်နေသည်');
+      reconnectTimer = setTimeout(() => startTikTok(activeUsername, true), 15000);
+    });
+
+    conn.on('error', (err) => {
+      console.error('TikTok stream error:', err?.message || err);
+    });
+
+    conn.connect()
+      .then(() => {
+        if (activeConn !== conn) return;
+        updateStatus('connected', true, 'Connected');
+      })
+      .catch((err) => {
+        if (activeConn !== conn) return;
+        const msg = err?.message || String(err);
+        console.error('TikTok connect error:', msg);
+        updateStatus('error', false, 'ချိတ်ဆက်မှု error');
+        reconnectTimer = setTimeout(() => startTikTok(activeUsername, true), 20000);
+      });
+  } catch (err) {
+    const msg = err?.message || String(err);
+    console.error('Start try-catch error:', msg);
+    updateStatus('error', false, 'ချိတ်ဆက်မှု error');
+    reconnectTimer = setTimeout(() => startTikTok(activeUsername, true), 20000);
+  }
+}
+
+wss.on('connection', (ws, req) => {
+  safeSend(ws, currentStatus);
+
+  try {
+    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const queryUser = (reqUrl.searchParams.get('user') || '').trim();
+    if (queryUser && queryUser !== activeUsername) {
+      startTikTok(queryUser, false);
+    }
+  } catch (err) {}
+
+  ws.on('message', (raw) => {
+    try {
+      const data = JSON.parse(String(raw));
+      if (data?.action === 'connect') {
+        startTikTok(data.username, false);
+      } else if (data?.action === 'disconnect') {
+        stopConnection();
+        activeUsername = '';
+        updateStatus('offline', false, 'Offline');
+      }
+    } catch (err) {
+      console.error('WS message error:', err?.message || err);
+    }
+  });
 });
 
-let reconnectTimer = null;
-function scheduleStart(delayMs) {
-  if (reconnectTimer) clearTimeout(reconnectTimer);
-  reconnectTimer = setTimeout(start, delayMs);
+if (DEFAULT_USERNAME) {
+  startTikTok(DEFAULT_USERNAME, false);
 }
 
-function start() {
-  try {
-    const conn = new TikTokLiveConnection(USERNAME);
-    conn.on(WebcastEvent.CHAT, (d) => send({ type: 'chat', user: who(d), text: d?.comment }));
-    conn.on(WebcastEvent.LIKE, (d) => send({ type: 'like', user: who(d), count: d?.likeCount || 1 }));
-    conn.on(WebcastEvent.MEMBER, (d) => send({ type: 'join', user: who(d) }));
-    conn.on(WebcastEvent.FOLLOW, (d) => send({ type: 'follow', user: who(d) }));
-    conn.on(WebcastEvent.SHARE, (d) => send({ type: 'share', user: who(d) }));
-    conn.on(WebcastEvent.GIFT, (d) => {
-      if (d?.giftType === 1 && !d?.repeatEnd) return; // streak ပြီးမှ ရေတွက်
-      send({
-        type: 'gift',
-        user: who(d),
-        name: d?.giftName,
-        count: d?.repeatCount || 1,
-        diamonds: (d?.diamondCount || 1) * (d?.repeatCount || 1)
-      });
-    });
-    conn.on('disconnected', () => {
-      setStatus(false, 'ပြတ်သွားသည်၊ ပြန်ချိတ်နေသည်');
-      scheduleStart(15000);
-    });
-    conn.on('error', (e) => {
-      console.error('TikTok conn error:', e?.message || e);
-    });
-    conn.connect()
-      .then(() => setStatus(true, 'TikTok Live ချိတ်ပြီး ✓'))
-      .catch((e) => {
-        setStatus(false, 'Live မတွေ့သေး၊ ပြန်စမ်းနေသည်');
-        console.error('Connect catch:', e?.message || e);
-        scheduleStart(20000);
-      });
-  } catch (err) {
-    setStatus(false, 'ချိတ်ဆက်မှု error၊ ပြန်စမ်းနေသည်');
-    console.error('Start try-catch error:', err?.message || err);
-    scheduleStart(20000);
-  }
-}
-
-if (!USERNAME) console.log('TIKTOK_USERNAME မထည့်ရသေးပါ (Render > Environment မှာ ထည့်ပါ)');
-else start();
-
-server.listen(PORT, () => console.log(`Game page: http://localhost:${PORT}`));
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});

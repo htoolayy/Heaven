@@ -21,6 +21,10 @@
   .av.heaven .pic{border-color:#ffd54a;box-shadow:0 0 16px #ffd54a}
   .av .nm{display:inline-block;margin-top:4px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     padding:2px 8px;border-radius:12px;background:rgba(10,10,20,.8);color:#fff;font-size:12px}
+  #judge{position:absolute;right:1%;top:33%;width:40%;z-index:2;pointer-events:none}
+  .av .pic.sprite{width:56px;height:96px;border:0;border-radius:0;box-shadow:none;background-color:transparent;
+    background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 3px 5px #0009)}
+  .av.hell .pic.sprite{border:0}.av.heaven .pic.sprite{border:0;filter:drop-shadow(0 0 10px #ffd54a)}
   #log{position:absolute;left:8px;bottom:70px;width:78%;z-index:6;display:flex;flex-direction:column;gap:6px}
   .logi{background:rgba(10,15,30,.88);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;border:1px solid #2e8f6e;
     animation:fade 6s forwards}
@@ -33,6 +37,7 @@
 <body>
 <div id="stage">
   <div class="title">(ပန်းပေးမလား ငရဲပြည်ဆင်းမလား?)</div>
+  <img id="judge" src="judge.png" alt="" onerror="this.remove()">
   <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
   <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
   <div id="log"></div>
@@ -50,6 +55,8 @@ const HELL_BELOW = 3;      // merit ဒီအောက်ရောက်ရင�
 const DECAY_MS = 3000;     // ဒီအချိန်တိုင်း merit ၁ လျော့
 const POINTS = { join: 4, like: 1, comment: 2, giftPerDiamond: 3 };
 const MAX_AVATARS = 24;
+const USE_SPRITES = true;  // true = ကိုယ်ပိုင် ဇာတ်ကောင်ပုံသုံး၊ false = TikTok profile ပုံသုံး
+const SPRITES = ['a1.png', 'a2.png', 'a3.png', 'a4.png', 'a5.png', 'a6.png']; // ရှိတဲ့ဖိုင်ပဲ ထည့်ပါ
 // ================================
 
 const stage = document.getElementById('stage');
@@ -74,6 +81,11 @@ function getUser(u) {
     const el = document.createElement('div'); el.className = 'av';
     const pic = document.createElement('div'); pic.className = 'pic';
     if (u.pic) pic.style.backgroundImage = `url(${u.pic})`; else pic.textContent = (u.name || '?')[0];
+    if (USE_SPRITES && SPRITES.length) {
+      const f = SPRITES[slot(id) % SPRITES.length], im = new Image();
+      im.onload = () => { pic.classList.add('sprite'); pic.textContent = ''; pic.style.backgroundImage = `url(${f})`; };
+      im.src = f;
+    }
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = u.name;
     el.append(pic, nm); stage.appendChild(el);
     r = { el, merit: 5, x: slot(id), zone: '' }; users.set(id, r);

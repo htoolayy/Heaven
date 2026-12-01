@@ -2,10 +2,14 @@
   "name": "heaven-hell-live",
   "version": "1.0.0",
   "main": "server.js",
-  "engines": { "node": ">=18" },
-  "scripts": { "start": "node server.js" },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
-    "tiktok-live-connector": ">=2.5.0",
+    "tiktok-live-connector": "latest",
     "ws": "^8.18.0"
   }
 }

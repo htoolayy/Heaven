@@ -168,6 +168,10 @@
 
 <script>
 // ===== ပြင်လို့ရတဲ့ setting =====
+// ===== Render & TikTok ချိတ်ဆက်မှု setting =====
+const RENDER_URL = 'https://heaven-3.onrender.com'; // ကိုယ့် Render URL (https://...onrender.com)
+const TIKTOK_USERNAME = '@htoolay4786';            // @ ပါတဲ့ TikTok username ထည့်ပါ
+
 // ===== ငရဲမင်း (Judge) =====
 const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
 const JUDGE_SEQUENCE = [0, 1];        // ပုံ အစဉ် (0=judge2.png လက်အပေါ်, 1=judge3.png လက်အောက်)
@@ -576,8 +580,19 @@ setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r
 })();
 
 // ===== server ချိတ်ဆက် =====
+function buildWsUrl() {
+  const cleanUser = encodeURIComponent((TIKTOK_USERNAME || '').trim());
+  const raw = (RENDER_URL || '').trim();
+  if (raw) {
+    const wsBase = raw.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://').replace(/\/+$/, '');
+    return cleanUser ? `${wsBase}?user=${cleanUser}` : wsBase;
+  }
+  const base = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+  return cleanUser ? `${base}?user=${cleanUser}` : base;
+}
+
 function connect() {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  const ws = new WebSocket(buildWsUrl());
   ws.onmessage = (e) => handle(JSON.parse(e.data));
   ws.onclose = () => setTimeout(connect, 3000);
 }

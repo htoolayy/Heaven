@@ -4,7 +4,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
-const { TikTokLiveConnection, WebcastEvent } = require('tiktok-live-connector');
+
+process.on('uncaughtException', (e) => console.error('uncaught:', e));
+process.on('unhandledRejection', (e) => console.error('unhandled:', e));
+let lib = null;   // tiktok-live-connector ကို import() နဲ့ ခေါ် (CJS/ESM နှစ်မျိုးလုံး ရ)
 
 const PORT = process.env.PORT || 3000;
 let current = (process.argv[2] || process.env.TIKTOK_USERNAME || '').replace('@', '');
@@ -44,6 +47,8 @@ const who = (d) => ({
 let conn = null, gen = 0;
 function start() {
   if (!current) return setStatus(false, 'Username မထည့်ရသေးပါ');
+  if (!lib) return;
+  const { TikTokLiveConnection, WebcastEvent } = lib;
   const my = ++gen;
   try { conn && conn.disconnect(); } catch (e) {}
   conn = new TikTokLiveConnection(current);
@@ -63,5 +68,7 @@ function start() {
     .catch((e) => { if (my !== gen) return; console.error('ချိတ်မရ:', e); setStatus(false, 'ချိတ်မရ: ' + String(e.message || e).slice(0, 80)); setTimeout(() => my === gen && start(), 20000); });
 }
 
-start();
+import('tiktok-live-connector')
+  .then((m) => { lib = m.TikTokLiveConnection ? m : (m.default || m); start(); })
+  .catch((e) => { console.error('Library load မရ:', e); setStatus(false, 'Library load မရ: ' + String(e.message || e).slice(0, 100)); });
 server.listen(PORT, () => console.log(`Game page: http://localhost:${PORT}`));

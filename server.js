@@ -51,7 +51,13 @@ function start() {
   const { TikTokLiveConnection, WebcastEvent } = lib;
   const my = ++gen;
   try { conn && conn.disconnect(); } catch (e) {}
-  conn = new TikTokLiveConnection(current);
+  try {
+    conn = new TikTokLiveConnection(current, { processInitialData: false, signApiKey: process.env.EULER_API_KEY || undefined });
+  } catch (e) {
+    console.error('ချိတ်ဆက်စတင်မရ:', e);
+    setStatus(false, 'စတင်မရ: ' + String(e.message || e).slice(0, 90));
+    return;
+  }
   conn.on(WebcastEvent.CHAT, (d) => send({ type: 'chat', user: who(d), text: d.comment }));
   conn.on(WebcastEvent.LIKE, (d) => send({ type: 'like', user: who(d), count: d.likeCount || 1 }));
   conn.on(WebcastEvent.MEMBER, (d) => send({ type: 'join', user: who(d) }));

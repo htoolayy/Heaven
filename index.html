@@ -7,7 +7,7 @@
 <style>
   /* နောက်ခံပုံ ကိုယ်ပိုင်ထည့်ချင်ရင် bg.jpg ကို ဒီ folder ထဲထည့်ပါ */
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Sans Myanmar","Padauk",sans-serif}
-  #stage{position:relative;width:100vw;height:100vh;max-width:56.25vh;margin:0 auto;overflow:hidden;
+  #stage{position:relative;width:100vw;height:100vh;height:100dvh;max-width:56.25vh;max-width:56.25dvh;margin:0 auto;overflow:hidden;
     background:url(bg.jpg) center/cover no-repeat,
       linear-gradient(#f7e7a8 0%,#9fd3c7 33%,#5b7f86 50%,#6b2218 58%,#b3330f 82%,#ff7a1a 100%)}
   .title{position:absolute;top:0;left:0;right:0;padding:12px;text-align:center;color:#ffe9a6;font-size:22px;
@@ -25,35 +25,70 @@
   .av .pic.sprite{width:56px;height:96px;border:0;border-radius:0;box-shadow:none;background-color:transparent;
     background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 3px 5px #0009)}
   .av.hell .pic.sprite{border:0}.av.heaven .pic.sprite{border:0;filter:drop-shadow(0 0 10px #ffd54a)}
+  /* ===== နောက်ခံ လှုပ်ရှားမှု ===== */
+  #clouds{position:absolute;left:0;right:0;top:8%;height:36%;overflow:hidden;z-index:1;pointer-events:none}
+  .cl{position:absolute;border-radius:50%;filter:blur(14px);opacity:.75;will-change:transform;
+    background:radial-gradient(ellipse at center,rgba(255,255,245,.95),rgba(255,255,245,0) 70%);animation:drift linear infinite}
+  @keyframes drift{from{transform:translateX(-70vw)}to{transform:translateX(130vw)}}
+  #fx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}
+  #hellglow{position:absolute;left:0;right:0;bottom:0;height:30%;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 100%,rgba(255,140,30,.55),rgba(255,140,30,0) 70%);animation:pulse 2.4s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.45}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.cl,#hellglow{animation:none}}
   #log{position:absolute;left:8px;bottom:70px;width:78%;z-index:6;display:flex;flex-direction:column;gap:6px}
   .logi{background:rgba(10,15,30,.88);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;border:1px solid #2e8f6e;
     animation:fade 6s forwards}
   @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
   #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:7}
   #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc}
-  #tools.hide{display:none}
+  #tools.hide,#status.hide{display:none}
+  #status{position:absolute;top:58px;right:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.65)}
+  #status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e55;margin-right:6px}
+  #status.ok::before{background:#3ddc84}
 </style>
 </head>
 <body>
 <div id="stage">
   <div class="title">(ပန်းပေးမလား ငရဲပြည်ဆင်းမလား?)</div>
+  <div id="clouds"></div>
+  <div id="hellglow"></div>
+  <canvas id="fx"></canvas>
   <img id="judge" src="judge.png" alt="" onerror="this.remove()">
   <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
   <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
+  <div id="status">စမ်းသပ်မုဒ်</div>
   <div id="log"></div>
   <div id="tools">
     <button onclick="test('join')">+ဝင်</button>
     <button onclick="test('like')">❤️ like</button>
     <button onclick="test('gift')">🌹 gift</button>
+    <button onclick="toggleDemo()" id="demoBtn">▶ demo</button>
   </div>
 </div>
 
 <script>
 // ===== ပြင်လို့ရတဲ့ setting =====
+// ===== စည်းမျဉ်း =====
+const GIFT_MODE = true;      // true = gift ပေးမှ နတ်ပြည်တက်၊ မပေးရင် ငရဲကျ | false = အမှတ်စနစ်
+const JUDGE_SECONDS = 25;    // ဝင်လာပြီး ဒီစက္ကန့်အတွင်း gift မပေးရင် ငရဲကျ
+const HEAVEN_SECONDS = 90;   // gift ပေးရင် နတ်ပြည်မှာ ဒီစက္ကန့်နေရ (0 = အမြဲနေ)
+const LIKE_DELAY_SEC = 3;    // like/comment တစ်ခုက ငရဲကျချိန်ကို ဒီစက္ကန့် နောက်ဆုတ်ပေးတယ် (0 = မပေး)
+// အမှတ်စနစ် (GIFT_MODE=false) အတွက်
 const HEAVEN_AT = 10;      // merit ဒီအမှတ်ကျော်ရင် နတ်ပြည်
 const HELL_BELOW = 3;      // merit ဒီအောက်ရောက်ရင် ငရဲ
 const DECAY_MS = 3000;     // ဒီအချိန်တိုင်း merit ၁ လျော့
-const POINTS = { join: 4, like: 1, comment: 2, giftPerDiamond: 3 };
+const POINTS = { join: 4, like: 1, comment: 2, follow: 6, share: 4, giftPerDiamond: 3 };
+
+// ===== GIFT setting =====
+// gift နာမည် (TikTok မှာ ပြတဲ့ အင်္ဂလိပ်နာမည်အတိုင်း) : တစ်ခုချင်းရဲ့ အမှတ်
+// ဒီစာရင်းထဲမပါတဲ့ gift ကတော့ diamond အရေအတွက် x giftPerDiamond နဲ့ တွက်မယ်
+const GIFT_RULES = {
+  'Rose': 10,
+  'TikTok': 6,
+  'Heart Me': 8,
+};
+const BIG_GIFT_DIAMONDS = 30;  // gift တစ်ခါပေးလို့ diamond ဒီလောက်ရောက်ရင် ချက်ချင်း နတ်ပြည်ထိပ်ရောက်
+// ===== ပြီး =====
 const MAX_AVATARS = 24;
 const USE_SPRITES = true;  // true = ကိုယ်ပိုင် ဇာတ်ကောင်ပုံသုံး၊ false = TikTok profile ပုံသုံး
 const SPRITES = ['a1.png', 'a2.png', 'a3.png', 'a4.png', 'a5.png', 'a6.png']; // ရှိတဲ့ဖိုင်ပဲ ထည့်ပါ
@@ -62,7 +97,7 @@ const SPRITES = ['a1.png', 'a2.png', 'a3.png', 'a4.png', 'a5.png', 'a6.png']; //
 const stage = document.getElementById('stage');
 const logBox = document.getElementById('log');
 const users = new Map();
-if (location.search.includes('notools')) document.getElementById('tools').classList.add('hide');
+if (location.search.includes('notools')) document.querySelectorAll('#tools,#status').forEach((e) => e.classList.add('hide'));
 
 function slot(id) { // user တစ်ယောက်ကို ပုံသေ x တည်နေရာ
   let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997;
@@ -88,14 +123,23 @@ function getUser(u) {
     }
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = u.name;
     el.append(pic, nm); stage.appendChild(el);
-    r = { el, merit: 5, x: slot(id), zone: '' }; users.set(id, r);
+    r = { el, merit: 5, x: slot(id), zone: '', deadline: Date.now() + JUDGE_SECONDS * 1000, heavenUntil: 0 }; users.set(id, r);
     el.style.left = r.x + '%'; el.style.top = '45%';
     say(`${u.name} ဝင်လာပါပြီ`);
   }
   return r;
 }
+function zoneOf(r) {
+  if (!GIFT_MODE) return r.merit >= HEAVEN_AT ? 'heaven' : r.merit < HELL_BELOW ? 'hell' : 'mid';
+  const now = Date.now();
+  if (r.heavenUntil) {
+    if (now < r.heavenUntil) return 'heaven';
+    r.heavenUntil = 0; r.deadline = now + JUDGE_SECONDS * 1000;   // နတ်ပြည်ကာလပြီး၊ ပြန်စီရင်
+  }
+  return now > r.deadline ? 'hell' : 'mid';
+}
 function place(r, name) {
-  const z = r.merit >= HEAVEN_AT ? 'heaven' : r.merit < HELL_BELOW ? 'hell' : 'mid';
+  const z = zoneOf(r);
   r.el.style.left = r.x + '%';
   r.el.style.top = z === 'heaven' ? '24%' : z === 'hell' ? '74%' : '48%';
   r.el.className = 'av ' + z;
@@ -105,15 +149,74 @@ function place(r, name) {
     r.zone = z;
   }
 }
-function add(u, pts) { const r = getUser(u); r.merit = Math.min(30, r.merit + pts); place(r, u.name); }
+function add(u, pts, isGift) {
+  const r = getUser(u);
+  if (GIFT_MODE) {
+    if (isGift) r.heavenUntil = HEAVEN_SECONDS ? Date.now() + HEAVEN_SECONDS * 1000 : Infinity;
+    else if (zoneOf(r) === 'mid') r.deadline = Math.min(r.deadline + LIKE_DELAY_SEC * 1000, Date.now() + 60000);
+  } else r.merit = Math.min(30, r.merit + pts);
+  place(r, u.name);
+}
 
 function handle(m) {
+  if (m.type === 'status') { const el = document.getElementById('status'); el.textContent = m.text; el.classList.toggle('ok', !!m.ok); return; }
   if (m.type === 'join') add(m.user, POINTS.join);
   if (m.type === 'like') add(m.user, POINTS.like * (m.count || 1));
   if (m.type === 'chat') add(m.user, POINTS.comment);
-  if (m.type === 'gift') { add(m.user, POINTS.giftPerDiamond * (m.diamonds || 1)); say(`${m.user.name} က ${m.name} ပေးလိုက်တယ် 🎁`); }
+  if (m.type === 'follow') { add(m.user, POINTS.follow); say(`${m.user.name} Follow လုပ်လိုက်တယ် 💛`); }
+  if (m.type === 'share') add(m.user, POINTS.share);
+  if (m.type === 'gift') {
+    const per = GIFT_RULES[m.name], cnt = m.count || 1;
+    const pts = per !== undefined ? per * cnt : POINTS.giftPerDiamond * (m.diamonds || 1);
+    if ((m.diamonds || 0) >= BIG_GIFT_DIAMONDS) { add(m.user, 30, true); say(`${m.user.name} ရဲ့ ${m.name} ကြောင့် နတ်ပြည်ထိပ် တက်သွားပါပြီ 👑`); }
+    else { add(m.user, pts, true); say(`${m.user.name} က ${m.name} ပေးလိုက်တယ် 🎁`); }
+  }
 }
-setInterval(() => users.forEach((r) => { r.merit = Math.max(0, r.merit - 1); place(r, r.el.querySelector('.nm').textContent); }), DECAY_MS);
+setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r.merit - 1); place(r, r.el.querySelector('.nm').textContent); }), GIFT_MODE ? 1000 : DECAY_MS);
+
+
+// ===== တိမ်တွေ ရွေ့နေခြင်း =====
+(function () {
+  const box = document.getElementById('clouds');
+  for (let i = 0; i < 7; i++) {
+    const c = document.createElement('div'); c.className = 'cl';
+    const w = 40 + Math.random() * 40;                 // % အကျယ်
+    c.style.width = w + '%'; c.style.height = (22 + Math.random() * 22) + '%';
+    c.style.top = (Math.random() * 70) + '%';
+    const dur = 50 + Math.random() * 60;               // စက္ကန့် (များရင် နှေးတယ်)
+    c.style.animationDuration = dur + 's';
+    c.style.animationDelay = '-' + (Math.random() * dur) + 's';
+    c.style.opacity = 0.45 + Math.random() * 0.4;
+    box.appendChild(c);
+  }
+})();
+
+// ===== ငရဲက မီးငွေ့/မီးပွားတွေ တက်နေခြင်း =====
+(function () {
+  const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+  const N = 70; let W, H, ps = [];
+  function size() { W = cv.width = stage.clientWidth; H = cv.height = stage.clientHeight; }
+  function spawn(p, fresh) {
+    p.x = Math.random() * W;
+    p.y = fresh ? H * (0.6 + Math.random() * 0.4) : H + 10;
+    p.r = 1 + Math.random() * 2.6; p.v = 0.4 + Math.random() * 1.1;
+    p.sw = Math.random() * 6.28; p.sp = 0.01 + Math.random() * 0.03;
+    p.life = 0.6 + Math.random() * 0.4; return p;
+  }
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < N; i++) ps.push(spawn({}, true));
+  (function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      p.y -= p.v; p.sw += p.sp; p.x += Math.sin(p.sw) * 0.6;
+      const top = H * 0.6, a = Math.max(0, (p.y - top) / (H - top)) * p.life; // အပေါ်တက်လေ မှိန်လေ
+      if (a <= 0.02) { spawn(p, false); continue; }
+      ctx.globalAlpha = a; ctx.fillStyle = p.r > 2.2 ? '#ffd27a' : '#ff8a2a';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1; requestAnimationFrame(frame);
+  })();
+})();
 
 // ===== server ချိတ်ဆက် =====
 function connect() {
@@ -123,15 +226,25 @@ function connect() {
 }
 if (location.protocol.startsWith('http')) connect();
 
-// ===== စမ်းသပ်ခလုတ် =====
-let n = 0;
-function test(kind) {
-  const names = ['Min Khant', 'Hnin Wai', 'Ko Kyaw', 'Thura', 'Zayar', 'Su Su'];
-  const name = names[n++ % names.length];
+// ===== စမ်းသပ်ခလုတ် / demo =====
+let n = 0, demoTimer = null;
+const NAMES = ['Min Khant', 'Hnin Wai', 'Ko Kyaw', 'Thura', 'Zayar', 'Su Su', 'Aye Aye', 'Moe Moe', 'Kyaw Zin', 'Htet Htet', 'Phyo', 'Nandar'];
+function test(kind, who) {
+  const name = who || NAMES[n++ % NAMES.length];
   const user = { id: name, name, pic: '' };
-  if (kind === 'gift') handle({ type: 'gift', user, name: 'Rose', diamonds: 3 });
+  if (kind === 'gift') handle({ type: 'gift', user, name: 'Rose', count: 1, diamonds: 1 });
   else handle({ type: kind, user, count: 3 });
 }
+function demoTick() {
+  const r = Math.random(), who = NAMES[Math.floor(Math.random() * NAMES.length)];
+  test(r < 0.25 ? 'join' : r < 0.7 ? 'like' : r < 0.9 ? 'chat' : 'gift', who);
+}
+function toggleDemo() {
+  const b = document.getElementById('demoBtn');
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; b.textContent = '▶ demo'; }
+  else { demoTick(); demoTimer = setInterval(demoTick, 900); b.textContent = '⏸ demo'; }
+}
+if (location.search.includes('demo')) toggleDemo();
 </script>
 </body>
 </html>

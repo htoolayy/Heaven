@@ -5,7 +5,7 @@
   "engines": { "node": ">=18" },
   "scripts": { "start": "node server.js" },
   "dependencies": {
-    "tiktok-live-connector": "latest",
+    "tiktok-live-connector": ">=2.5.0",
     "ws": "^8.18.0"
   }
 }

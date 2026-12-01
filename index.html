@@ -74,7 +74,8 @@
   #settingsCard h3{margin:0 0 10px;font-size:16px;color:#ffe9a6;display:flex;justify-content:space-between;align-items:center}
   .s-row{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ffffff1a}
   .s-row label{display:block;margin-bottom:4px;color:#e6e6e6}
-  .s-row input[type="range"]{width:100%}
+  .s-row input[type="text"],.s-row input[type="range"]{width:100%;box-sizing:border-box}
+  .s-row input[type="text"]{padding:6px 8px;border-radius:8px;border:1px solid #555;background:#0d1019;color:#fff;font-size:12px;margin-bottom:6px}
   .s-row input[type="file"]{width:100%;font-size:12px;color:#ccc}
   .s-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .s-btn{padding:5px 10px;border-radius:8px;border:0;background:#2e8f6e;color:#fff;font-size:12px;cursor:pointer}
@@ -116,6 +117,15 @@
         <span>⚙️ Settings</span>
         <button class="s-btn close" onclick="closeSettings()">✕</button>
       </h3>
+
+      <div class="s-row">
+        <label>Render URL & TikTok @username</label>
+        <input type="text" id="renderUrlInput" placeholder="https://heaven-3.onrender.com">
+        <input type="text" id="tiktokUserInput" placeholder="@htoolay4786">
+        <div class="s-inline">
+          <button class="s-btn" onclick="applyAndReconnect()">🔗 ချိတ်မယ်</button>
+        </div>
+      </div>
 
       <div class="s-row">
         <label>ငရဲမင်း လှုပ်ရှားမှုနှုန်း: <span id="speedVal">1200</span> ms</label>
@@ -168,9 +178,9 @@
 
 <script>
 // ===== ပြင်လို့ရတဲ့ setting =====
-// ===== Render & TikTok ချိတ်ဆက်မှု setting =====
-const RENDER_URL = 'https://heaven-3.onrender.com'; // ကိုယ့် Render URL (https://...onrender.com)
-const TIKTOK_USERNAME = '@htoolay4786';            // @ ပါတဲ့ TikTok username ထည့်ပါ
+// ===== Render & TikTok default setting =====
+const DEFAULT_RENDER_URL = 'https://heaven-3.onrender.com';
+const DEFAULT_TIKTOK_USERNAME = '@htoolay4786';
 
 // ===== ငရဲမင်း (Judge) =====
 const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
@@ -211,10 +221,13 @@ const logBox = document.getElementById('log');
 const users = new Map();
 if (location.search.includes('notools')) document.querySelectorAll('#tools,#status').forEach((e) => e.classList.add('hide'));
 
-// ===== Settings, Music, Host Camera & Auto Voice =====
+// ===== Settings, Connection, Music, Host Camera & Auto Voice =====
 const SETTINGS_KEY = 'heaven_hell_settings_v1';
 const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 if (typeof savedCfg.judgeFrameMs === 'number') JUDGE_FRAME_MS = savedCfg.judgeFrameMs;
+
+let RENDER_URL = savedCfg.renderUrl || DEFAULT_RENDER_URL;
+let TIKTOK_USERNAME = savedCfg.tiktokUser || DEFAULT_TIKTOK_USERNAME;
 
 const bgAudio = new Audio();
 bgAudio.loop = true;
@@ -224,6 +237,8 @@ const voiceAudio = new Audio();
 let voiceClipUrl = '';
 let musicFileUrl = '';
 let camStream = null;
+let activeWs = null;
+let reconnectTimer = null;
 
 function setHostSpeaking(on) {
   const ring = document.getElementById('hostRing');
@@ -298,6 +313,8 @@ async function toggleHostCam() {
 }
 
 function openSettings() {
+  document.getElementById('renderUrlInput').value = RENDER_URL || '';
+  document.getElementById('tiktokUserInput').value = TIKTOK_USERNAME || '';
   document.getElementById('speedRange').value = JUDGE_FRAME_MS;
   document.getElementById('speedVal').textContent = JUDGE_FRAME_MS;
   document.getElementById('voiceEnabled').checked = savedCfg.voiceEnabled ?? true;
@@ -338,24 +355,47 @@ function pauseMusic() {
   if (btn) btn.textContent = '▶ Play';
 }
 
-function saveAndCloseSettings() {
+function collectSettings() {
+  const rawUrl = (document.getElementById('renderUrlInput')?.value ?? RENDER_URL).trim();
+  const rawUser = (document.getElementById('tiktokUserInput')?.value ?? TIKTOK_USERNAME).trim();
+  RENDER_URL = rawUrl || DEFAULT_RENDER_URL;
+  TIKTOK_USERNAME = rawUser ? (rawUser.startsWith('@') ? rawUser : '@' + rawUser) : '';
+  JUDGE_FRAME_MS = Number(document.getElementById('speedRange').value) || 1200;
+  bgAudio.volume = Number(document.getElementById('musicVol').value) / 100;
+
   const next = {
-    judgeFrameMs: Number(document.getElementById('speedRange').value) || 1200,
+    renderUrl: RENDER_URL,
+    tiktokUser: TIKTOK_USERNAME,
+    judgeFrameMs: JUDGE_FRAME_MS,
     voiceEnabled: document.getElementById('voiceEnabled').checked,
     ttsEnabled: document.getElementById('ttsEnabled').checked,
-    musicVol: Number(document.getElementById('musicVol').value) / 100,
+    musicVol: bgAudio.volume,
     avatarData: savedCfg.avatarData || ''
   };
-  JUDGE_FRAME_MS = next.judgeFrameMs;
-  bgAudio.volume = next.musicVol;
   Object.assign(savedCfg, next);
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, avatarData: next.avatarData.length < 250000 ? next.avatarData : '' })); } catch (e) {}
+}
+
+function applyAndReconnect() {
+  collectSettings();
+  connect(true);
+}
+
+function saveAndCloseSettings() {
+  const prevUrl = RENDER_URL;
+  const prevUser = TIKTOK_USERNAME;
+  collectSettings();
   closeSettings();
+  if (prevUrl !== RENDER_URL || prevUser !== TIKTOK_USERNAME) {
+    connect(true);
+  }
 }
 
 function resetSettings() {
   localStorage.removeItem(SETTINGS_KEY);
   savedCfg.avatarData = '';
+  RENDER_URL = DEFAULT_RENDER_URL;
+  TIKTOK_USERNAME = DEFAULT_TIKTOK_USERNAME;
   JUDGE_FRAME_MS = 1200;
   bgAudio.volume = 0.6;
   applyHostAvatar('');
@@ -591,12 +631,26 @@ function buildWsUrl() {
   return cleanUser ? `${base}?user=${cleanUser}` : base;
 }
 
-function connect() {
+function connect(force) {
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  if (activeWs) {
+    try {
+      activeWs.onclose = null;
+      activeWs.close();
+    } catch (e) {}
+    activeWs = null;
+  }
   const ws = new WebSocket(buildWsUrl());
-  ws.onmessage = (e) => handle(JSON.parse(e.data));
-  ws.onclose = () => setTimeout(connect, 3000);
+  activeWs = ws;
+  ws.onmessage = (e) => {
+    try { handle(JSON.parse(e.data)); } catch (err) {}
+  };
+  ws.onclose = () => {
+    if (activeWs === ws) activeWs = null;
+    reconnectTimer = setTimeout(() => connect(false), force ? 1000 : 3000);
+  };
 }
-if (location.protocol.startsWith('http')) connect();
+if (location.protocol.startsWith('http')) connect(false);
 
 // ===== စမ်းသပ်ခလုတ် / demo =====
 let n = 0, demoTimer = null;

@@ -21,7 +21,11 @@
   .av.heaven .pic{border-color:#ffd54a;box-shadow:0 0 16px #ffd54a}
   .av .nm{display:inline-block;margin-top:4px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     padding:2px 8px;border-radius:12px;background:rgba(10,10,20,.8);color:#fff;font-size:12px}
-  #judge{position:absolute;right:1%;top:33%;width:40%;z-index:2;pointer-events:none}
+  #judge{position:absolute;transform:translate(-50%,-100%);z-index:2;pointer-events:none}
+  #judgeCv{display:block;width:100%;height:auto;transform-origin:50% 100%;animation:jIdle 3.4s ease-in-out infinite}
+  #judgeCv.point{animation:jPoint .9s ease-in-out 1}
+  @keyframes jIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-1.2deg)}}
+  @keyframes jPoint{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(-5deg) translateX(-8px)}}
   .av .pic.sprite{width:56px;height:96px;border:0;border-radius:0;box-shadow:none;background-color:transparent;
     background-size:contain;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 3px 5px #0009)}
   .av.hell .pic.sprite{border:0}.av.heaven .pic.sprite{border:0;filter:drop-shadow(0 0 10px #ffd54a)}
@@ -53,7 +57,7 @@
   <div id="clouds"></div>
   <div id="hellglow"></div>
   <canvas id="fx"></canvas>
-  <img id="judge" src="judge.png" alt="" onerror="this.remove()">
+  <div id="judge"><canvas id="judgeCv"></canvas></div>
   <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
   <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
   <div id="status">စမ်းသပ်မုဒ်</div>
@@ -68,6 +72,14 @@
 
 <script>
 // ===== ပြင်လို့ရတဲ့ setting =====
+// ===== ငရဲမင်း (Judge) =====
+const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
+const JUDGE_SEQUENCE = [0, 1];        // ပုံ အစဉ် (0=judge2.png လက်အပေါ်, 1=judge3.png လက်အောက်)
+const JUDGE_FRAME_MS = 600;           // ပုံတစ်ပုံ ပြတဲ့ မီလီစက္ကန့် (များရင် နှေး)
+const JUDGE_WIDTH = 42;               // ထိုင်ခုံအကျယ် (ဖန်သားပြင်အကျယ်ရဲ့ %) — ကြီးချင်ရင် တိုး
+const JUDGE_X = 77.5;                 // အလယ်ဗဟို တည်နေရာ ဘယ်-ညာ (%)
+const JUDGE_BOTTOM = 57;              // ခြေရင်း တည်နေရာ အပေါ်-အောက် (%) — အောက်ချင်ရင် တိုး
+
 // ===== စည်းမျဉ်း =====
 const GIFT_MODE = true;      // true = gift ပေးမှ နတ်ပြည်တက်၊ မပေးရင် ငရဲကျ | false = အမှတ်စနစ်
 const JUDGE_SECONDS = 25;    // ဝင်လာပြီး ဒီစက္ကန့်အတွင်း gift မပေးရင် ငရဲကျ
@@ -144,6 +156,7 @@ function place(r, name) {
   r.el.style.top = z === 'heaven' ? '24%' : z === 'hell' ? '74%' : '48%';
   r.el.className = 'av ' + z;
   if (z !== r.zone) {
+    if (z === 'heaven' || z === 'hell') window.judgePoint && window.judgePoint();
     if (z === 'heaven') say(`${name} နတ်ပြည်တက်သွားပါပြီ ✨`);
     if (z === 'hell') say(`${name} ငရဲပြည်ကို ဆင်းသွားပါပြီ`);
     r.zone = z;
@@ -216,6 +229,54 @@ setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r
     }
     ctx.globalAlpha = 1; requestAnimationFrame(frame);
   })();
+})();
+
+// ===== ငရဲမင်း animation =====
+(function () {
+  const box = document.getElementById('judge'), cv = document.getElementById('judgeCv'), ctx = cv.getContext('2d');
+  box.style.left = JUDGE_X + '%'; box.style.top = JUDGE_BOTTOM + '%';
+  const loaded = []; let pending = JUDGE_FILES.length;
+  JUDGE_FILES.forEach((f, i) => { const im = new Image(); im.onload = () => { loaded[i] = im; fin(); }; im.onerror = fin; im.src = f; });
+  function fin() { if (--pending === 0) go(loaded.filter(Boolean)); }
+  // ပုံတစ်ပုံချင်းစီမှာ ကိုယ်လုံးနေရာ (ဖောက်ထွင်း မပါ) နဲ့ ခြေရင်းအလယ်ကို ရှာ
+  function analyze(im) {
+    const W = im.naturalWidth, Hh = im.naturalHeight;
+    const s = Math.min(1, 400 / Math.max(W, Hh)), cw = Math.ceil(W * s), ch = Math.ceil(Hh * s);
+    try {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data, on = (x, y) => d[(y * cw + x) * 4 + 3] > 20;
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (on(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 > x0 && y1 > y0) {
+        const yb = Math.floor(y1 - (y1 - y0) * 0.12); let b0 = 1e9, b1 = -1;
+        for (let y = yb; y <= y1; y++) for (let x = 0; x < cw; x++) if (on(x, y)) { if (x < b0) b0 = x; if (x > b1) b1 = x; }
+        return { x0: x0 / s, y0: y0 / s, x1: Math.min(W, (x1 + 1) / s), y1: Math.min(Hh, (y1 + 1) / s), cx: (b0 + b1 + 1) / 2 / s };
+      }
+    } catch (e) {}
+    return { x0: 0, y0: 0, x1: W, y1: Hh, cx: W / 2 };
+  }
+  function go(list) {
+    if (!list.length) { box.remove(); return; }
+    const A = list.map(analyze);
+    const H = A[0].y1 - A[0].y0;                         // ပုံတိုင်းကို အမြင့်တူအောင် ချိန်
+    const S = A.map((a) => H / (a.y1 - a.y0));
+    let L = 0, R = 0;
+    A.forEach((a, i) => { L = Math.max(L, (a.cx - a.x0) * S[i]); R = Math.max(R, (a.x1 - a.cx) * S[i]); });
+    cv.width = Math.round(L + R); cv.height = Math.round(H);
+    // ထိုင်ခုံအကျယ် = JUDGE_WIDTH % ဖြစ်အောင်၊ ခြေရင်းအလယ်ကို JUDGE_X မှာ တည်
+    box.style.width = (JUDGE_WIDTH * (L + R) / (2 * Math.min(L, R))) + '%';
+    box.style.transform = `translate(${-(L / (L + R)) * 100}%, -100%)`;
+    const seq = JUDGE_SEQUENCE.map((i) => i % list.length); let k = 0;
+    const draw = (i) => {
+      const a = A[i], s = S[i]; ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(list[i], a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0, L - (a.cx - a.x0) * s, 0, (a.x1 - a.x0) * s, H);
+    };
+    draw(seq[0]);
+    if (list.length > 1) setInterval(() => { k = (k + 1) % seq.length; draw(seq[k]); }, JUDGE_FRAME_MS);
+    cv.addEventListener('animationend', (e) => { if (e.animationName === 'jPoint') cv.classList.remove('point'); });
+    window.judgePoint = () => { cv.classList.remove('point'); void cv.offsetWidth; cv.classList.add('point'); };
+  }
 })();
 
 // ===== server ချိတ်ဆက် =====

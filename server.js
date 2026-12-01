@@ -28,20 +28,29 @@ const who = (d) => ({
   pic: d.user?.profilePicture?.url || (d.user?.profilePicture?.urls || [])[0] || d.profilePictureUrl || ''
 });
 
-if (!USERNAME) {
-  console.log('Username မထည့်ရသေးပါ။ ဥပမာ: node server.js myname');
-} else {
+let status = { type: 'status', ok: false, text: 'TikTok မချိတ်ရသေး' };
+const setStatus = (ok, text) => { status = { type: 'status', ok, text }; send(status); console.log(text); };
+wss.on('connection', (ws) => ws.send(JSON.stringify(status)));
+
+function start() {
   const conn = new TikTokLiveConnection(USERNAME);
   conn.on(WebcastEvent.CHAT, (d) => send({ type: 'chat', user: who(d), text: d.comment }));
   conn.on(WebcastEvent.LIKE, (d) => send({ type: 'like', user: who(d), count: d.likeCount || 1 }));
   conn.on(WebcastEvent.MEMBER, (d) => send({ type: 'join', user: who(d) }));
+  conn.on(WebcastEvent.FOLLOW, (d) => send({ type: 'follow', user: who(d) }));
+  conn.on(WebcastEvent.SHARE, (d) => send({ type: 'share', user: who(d) }));
   conn.on(WebcastEvent.GIFT, (d) => {
     if (d.giftType === 1 && !d.repeatEnd) return; // streak ပြီးမှ ရေတွက်
-    send({ type: 'gift', user: who(d), name: d.giftName, diamonds: (d.diamondCount || 1) * (d.repeatCount || 1) });
+    send({ type: 'gift', user: who(d), name: d.giftName, count: d.repeatCount || 1,
+           diamonds: (d.diamondCount || 1) * (d.repeatCount || 1) });
   });
+  conn.on('disconnected', () => { setStatus(false, 'ပြတ်သွားသည်၊ ပြန်ချိတ်နေသည်'); setTimeout(start, 15000); });
   conn.connect()
-    .then((s) => console.log('TikTok Live ချိတ်ပြီး. Room:', s.roomId))
-    .catch((e) => console.error('ချိတ်မရပါ (Live လွှင့်နေလား စစ်ပါ):', e.message || e));
+    .then((s) => setStatus(true, 'TikTok Live ချိတ်ပြီး ✓'))
+    .catch((e) => { setStatus(false, 'Live မတွေ့သေး၊ ပြန်စမ်းနေသည်'); console.error(e.message || e); setTimeout(start, 20000); });
 }
+
+if (!USERNAME) console.log('TIKTOK_USERNAME မထည့်ရသေးပါ (Render > Environment မှာ ထည့်ပါ)');
+else start();
 
 server.listen(PORT, () => console.log(`Game page: http://localhost:${PORT}`));

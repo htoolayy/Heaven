@@ -39,54 +39,43 @@
     background:radial-gradient(ellipse at 50% 100%,rgba(255,140,30,.55),rgba(255,140,30,0) 70%);animation:pulse 2.4s ease-in-out infinite alternate}
   @keyframes pulse{from{opacity:.45}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.cl,#hellglow{animation:none}}
-
-  /* ===== Notification (သစ်ပင်နား ရွှေ့ထားခြင်း) ===== */
-  #log{position:absolute;left:10%;top:42%;width:44%;max-height:22%;overflow:hidden;z-index:6;display:flex;flex-direction:column;gap:5px;pointer-events:none}
-  .logi{background:rgba(10,15,30,.88);color:#fff;padding:5px 10px;border-radius:12px;font-size:12px;line-height:1.35;
-    border:1px solid #2e8f6e;box-shadow:0 2px 8px #0008;animation:fade 6s forwards}
+  #log{position:absolute;left:8px;bottom:70px;width:78%;z-index:6;display:flex;flex-direction:column;gap:6px}
+  .logi{background:rgba(10,15,30,.88);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;border:1px solid #2e8f6e;
+    animation:fade 6s forwards}
   @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-
-  /* ===== Host HtooLay (ငရဲပြည် စာသားအောက်) ===== */
-  #hostBox{position:absolute;left:12px;top:75%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px}
-  #hostRing{position:relative;width:58px;height:58px;border-radius:50%;border:3px solid #ffd54a;background:#1c1b29 center/cover;
-    overflow:hidden;box-shadow:0 3px 12px #000a;display:flex;align-items:center;justify-content:center;color:#ffe9a6;font-weight:700;font-size:18px}
-  #hostRing.speaking{border-color:#3ddc84;box-shadow:0 0 16px #3ddc84}
-  #hostCam{display:none;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-  #hostCam.on{display:block}
-  #hostAvatarLabel{pointer-events:none}
-  #hostCam.on ~ #hostAvatarLabel{display:none}
-  #hostName{padding:2px 8px;border-radius:10px;background:rgba(15,15,35,.88);color:#ffe9a6;font-size:11px;border:1px solid #b8923a;white-space:nowrap}
-
-  #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:7}
-  #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc;cursor:pointer}
+  #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:7}
+  #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc}
   #tools.hide,#status.hide{display:none}
   #status{position:absolute;top:58px;right:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.65)}
   #status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e55;margin-right:6px}
   #status.ok::before{background:#3ddc84}
 
-  /* ===== Settings & Menu Panel ===== */
-  #settingsBtn{position:absolute;top:58px;left:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;
-    border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
-  #menuBtn{position:absolute;top:58px;right:110px;z-index:8;font-size:12px;color:#ffe9a6;padding:4px 10px;border-radius:12px;
-    border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
+  /* ===== Notification / Host / Settings ===== */
+  #log{left:10%;top:42%;bottom:auto;width:44%;max-height:22%;overflow:hidden;gap:5px;pointer-events:none}
+  .logi{padding:5px 10px;border-radius:12px;font-size:12px;line-height:1.35;box-shadow:0 2px 8px #0008}
+  #hostBox{position:absolute;left:12px;top:75%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #hostRing{width:58px;height:58px;border-radius:50%;border:3px solid #ffd54a;background:#1c1b29 center/cover;overflow:hidden;box-shadow:0 3px 12px #000a;display:flex;align-items:center;justify-content:center;color:#ffe9a6;font-weight:700;font-size:18px}
+  #hostRing.speaking{border-color:#3ddc84;box-shadow:0 0 16px #3ddc84}
+  #hostCam{display:none;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #hostCam.on{display:block} #hostCam.on ~ #hostAvatarLabel{display:none}
+  #hostName{padding:2px 8px;border-radius:10px;background:rgba(15,15,35,.88);color:#ffe9a6;font-size:11px;border:1px solid #b8923a;white-space:nowrap}
+  #settingsBtn,#menuBtn{position:absolute;top:58px;z-index:8;font-size:12px;color:#ffe9a6;padding:4px 10px;border-radius:12px;border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
+  #settingsBtn{left:8px} #menuBtn{right:110px}
+  #tools{flex-wrap:wrap} #tools.hide,#status.hide,#settingsBtn.hide,#menuBtn.hide{display:none}
   #settingsModal{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:12px}
   #settingsModal.open{display:flex}
-  #settingsCard{width:100%;max-width:360px;max-height:86vh;overflow-y:auto;background:#141724;color:#fff;border:1px solid #b8923a;
-    border-radius:14px;padding:14px;font-size:13px;box-shadow:0 8px 28px #000c}
+  #settingsCard{width:100%;max-width:360px;max-height:86vh;overflow-y:auto;background:#141724;color:#fff;border:1px solid #b8923a;border-radius:14px;padding:14px;font-size:13px;box-shadow:0 8px 28px #000c}
   #settingsCard h3{margin:0 0 10px;font-size:16px;color:#ffe9a6;display:flex;justify-content:space-between;align-items:center}
   .s-row{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ffffff1a}
   .s-row label{display:block;margin-bottom:4px;color:#e6e6e6}
-  .s-row input[type="text"],.s-row input[type="range"]{width:100%;box-sizing:border-box}
-  .s-row input[type="text"]{padding:7px 9px;border-radius:8px;border:1px solid #3a3f4d;background:#1f222b;color:#fff;font-size:13px;margin-bottom:8px}
-  .s-row input[type="file"]{width:100%;font-size:12px;color:#ccc}
+  .s-row input[type=text],.s-row input[type=range]{width:100%;box-sizing:border-box}
+  .s-row input[type=text]{padding:7px 9px;border-radius:8px;border:1px solid #3a3f4d;background:#1f222b;color:#fff;font-size:13px;margin-bottom:8px}
+  .s-row input[type=file]{width:100%;font-size:12px;color:#ccc}
   .s-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .s-btn{padding:5px 10px;border-radius:8px;border:0;background:#2e8f6e;color:#fff;font-size:12px;cursor:pointer}
-  .s-btn.sec{background:#343a52}
-  .s-btn.close{background:#8b2c2c}
+  .s-btn.sec{background:#343a52} .s-btn.close{background:#8b2c2c}
   .status-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:#374151;color:#d1d5db}
-  .status-pill.connected{background:#065f46;color:#6ee7b7}
-  .status-pill.connecting{background:#92400e;color:#fde68a}
-  .status-pill.error{background:#7f1d1d;color:#fca5a5}
+  .status-pill.connected{background:#065f46;color:#6ee7b7} .status-pill.connecting{background:#92400e;color:#fde68a} .status-pill.error{background:#7f1d1d;color:#fca5a5}
   .connect-btn{width:100%;padding:10px;border-radius:10px;border:none;background:#10b981;color:#052e16;font-weight:800;font-size:13px;cursor:pointer}
   .connect-btn.disconnect{background:#ef4444;color:#fff}
 </style>
@@ -100,15 +89,7 @@
   <div id="judge"><canvas id="judgeCv"></canvas></div>
   <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
   <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
-
-  <div id="hostBox">
-    <div id="hostRing">
-      <video id="hostCam" autoplay playsinline muted></video>
-      <span id="hostAvatarLabel">H</span>
-    </div>
-    <div id="hostName">host HtooLay</div>
-  </div>
-
+  <div id="hostBox"><div id="hostRing"><video id="hostCam" autoplay playsinline muted></video><span id="hostAvatarLabel">H</span></div><div id="hostName">host HtooLay</div></div>
   <button id="settingsBtn" onclick="openSettings()">⚙️ Settings</button>
   <button id="menuBtn" onclick="openSettings()">☰</button>
   <div id="status">စမ်းသပ်မုဒ်</div>
@@ -120,70 +101,29 @@
     <button onclick="toggleDemo()" id="demoBtn">▶ demo</button>
   </div>
 
-  <div id="settingsModal" onclick="if(event.target===this)closeSettings()">
-    <div id="settingsCard">
-      <h3>
-        <span>⚙️ Settings</span>
-        <button class="s-btn close" onclick="closeSettings()">✕</button>
-      </h3>
-
-      <div class="s-row">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <label style="margin:0;font-weight:700">🎵 TikTok LIVE ချိတ်ဆက်ရန်</label>
-          <span class="status-pill" id="wsStatus">Offline</span>
-        </div>
-        <input type="text" id="wsUrlInput" placeholder="wss://heaven-3.onrender.com">
-        <input type="text" id="usernameInput" placeholder="@username">
-        <button class="connect-btn" id="connectBtn" onclick="toggleTikTokConnect()">Connect TikTok LIVE</button>
-      </div>
-
-      <div class="s-row">
-        <label>ငရဲမင်း လှုပ်ရှားမှုနှုန်း: <span id="speedVal">1200</span> ms</label>
-        <input type="range" id="speedRange" min="250" max="2500" step="50" value="1200">
-        <div class="s-inline" style="margin-top:4px">
-          <button class="s-btn sec" onclick="setSpeedPreset(1800)">နှေး</button>
-          <button class="s-btn sec" onclick="setSpeedPreset(1200)">ပုံမှန်နှေး</button>
-          <button class="s-btn sec" onclick="setSpeedPreset(600)">မြန်</button>
-        </div>
-      </div>
-
-      <div class="s-row">
-        <label>host HtooLay Camera & Avatar</label>
-        <div class="s-inline" style="margin-bottom:6px">
-          <button class="s-btn" id="camToggleBtn" onclick="toggleHostCam()">📷 Camera ဖွင့်</button>
-          <button class="s-btn sec" onclick="testHostVoice('မင်္ဂလာပါ ကျွန်တော် host HtooLay ပါ')">🔊 စကားသံစမ်း</button>
-        </div>
-        <label style="font-size:12px;color:#bbb">Avatar ပုံ ရွေးရန်:</label>
-        <input type="file" id="avatarFile" accept="image/*">
-      </div>
-
-      <div class="s-row">
-        <label>Auto စကားသံ (Auto Voice)</label>
-        <div class="s-inline" style="margin-bottom:6px">
-          <label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="voiceEnabled" checked> ဖွင့်ထားမယ်</label>
-          <label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ttsEnabled" checked> TTS ဖတ်မယ်</label>
-        </div>
-        <label style="font-size:12px;color:#bbb">ကိုယ့်အသံဖိုင် (Event ဖြစ်တိုင်း Auto ဖွင့်ရန်):</label>
-        <input type="file" id="voiceFile" accept="audio/*">
-      </div>
-
-      <div class="s-row">
-        <label>နောက်ခံသီချင်း (ကိုယ့်ဖိုင်ထဲက ရွေးရန်)</label>
-        <input type="file" id="musicFile" accept="audio/*" style="margin-bottom:6px">
-        <div class="s-inline" style="margin-bottom:6px">
-          <button class="s-btn" id="musicPlayBtn" onclick="toggleMusic()">▶ Play</button>
-          <button class="s-btn sec" onclick="pauseMusic()">⏸ Pause</button>
-        </div>
-        <label style="font-size:12px;color:#bbb">Volume: <span id="volVal">60</span>%</label>
-        <input type="range" id="musicVol" min="0" max="100" value="60">
-      </div>
-
-      <div class="s-inline" style="justify-content:flex-end">
-        <button class="s-btn sec" onclick="resetSettings()">Reset</button>
-        <button class="s-btn" onclick="saveAndCloseSettings()">သိမ်းမယ်</button>
-      </div>
+  <div id="settingsModal" onclick="if(event.target===this)closeSettings()"><div id="settingsCard">
+    <h3><span>⚙️ Settings</span><button class="s-btn close" onclick="closeSettings()">✕</button></h3>
+    <div class="s-row">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><label style="margin:0;font-weight:700">🎵 TikTok LIVE ချိတ်ဆက်ရန်</label><span class="status-pill" id="wsStatus">Offline</span></div>
+      <input type="text" id="wsUrlInput" placeholder="wss://heaven-4.onrender.com">
+      <input type="text" id="usernameInput" placeholder="@username (မထည့်ရင် Render ထဲကဟာသုံး)">
+      <button class="connect-btn" id="connectBtn" onclick="toggleTikTokConnect()">Connect TikTok LIVE</button>
     </div>
-  </div>
+    <div class="s-row"><label>ငရဲမင်း လှုပ်ရှားမှုနှုန်း: <span id="speedVal">1200</span> ms</label>
+      <input type="range" id="speedRange" min="250" max="2500" step="50" value="1200">
+      <div class="s-inline" style="margin-top:4px"><button class="s-btn sec" onclick="setSpeedPreset(1800)">နှေး</button><button class="s-btn sec" onclick="setSpeedPreset(1200)">ပုံမှန်နှေး</button><button class="s-btn sec" onclick="setSpeedPreset(600)">မြန်</button></div></div>
+    <div class="s-row"><label>host HtooLay Camera & Avatar</label>
+      <div class="s-inline" style="margin-bottom:6px"><button class="s-btn" id="camToggleBtn" onclick="toggleHostCam()">📷 Camera ဖွင့်</button><button class="s-btn sec" onclick="hostVoice('မင်္ဂလာပါ ကျွန်တော် host HtooLay ပါ')">🔊 စကားသံစမ်း</button></div>
+      <label style="font-size:12px;color:#bbb">Avatar ပုံ ရွေးရန်:</label><input type="file" id="avatarFile" accept="image/*"></div>
+    <div class="s-row"><label>Auto စကားသံ (Auto Voice)</label>
+      <div class="s-inline" style="margin-bottom:6px"><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="voiceEnabled" checked> ဖွင့်ထားမယ်</label><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ttsEnabled" checked> TTS ဖတ်မယ်</label></div>
+      <label style="font-size:12px;color:#bbb">ကိုယ့်အသံဖိုင် (Event ဖြစ်တိုင်း Auto ဖွင့်ရန်):</label><input type="file" id="voiceFile" accept="audio/*"></div>
+    <div class="s-row"><label>နောက်ခံသီချင်း (ကိုယ့်ဖိုင်ထဲက ရွေးရန်)</label>
+      <input type="file" id="musicFile" accept="audio/*" style="margin-bottom:6px">
+      <div class="s-inline" style="margin-bottom:6px"><button class="s-btn" id="musicPlayBtn" onclick="toggleMusic()">▶ Play</button><button class="s-btn sec" onclick="pauseMusic()">⏸ Pause</button></div>
+      <label style="font-size:12px;color:#bbb">Volume: <span id="volVal">60</span>%</label><input type="range" id="musicVol" min="0" max="100" value="60"></div>
+    <div class="s-inline" style="justify-content:flex-end"><button class="s-btn sec" onclick="resetSettings()">Reset</button><button class="s-btn" onclick="saveAndCloseSettings()">သိမ်းမယ်</button></div>
+  </div></div>
 </div>
 
 <script>
@@ -191,7 +131,7 @@
 // ===== ငရဲမင်း (Judge) =====
 const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
 const JUDGE_SEQUENCE = [0, 1];        // ပုံ အစဉ် (0=judge2.png လက်အပေါ်, 1=judge3.png လက်အောက်)
-let JUDGE_FRAME_MS = 1200;          // ပုံတစ်ပုံ ပြတဲ့ မီလီစက္ကန့် (များရင် နှေး)
+let JUDGE_FRAME_MS = 1200;            // ပုံတစ်ပုံ ပြတဲ့ မီလီစက္ကန့် (Settings ထဲမှာ ပြောင်းလို့ရ)
 const JUDGE_WIDTH = 42;               // ထိုင်ခုံအကျယ် (ဖန်သားပြင်အကျယ်ရဲ့ %) — ကြီးချင်ရင် တိုး
 const JUDGE_X = 77.5;                 // အလယ်ဗဟို တည်နေရာ ဘယ်-ညာ (%)
 const JUDGE_BOTTOM = 57;              // ခြေရင်း တည်နေရာ အပေါ်-အောက် (%) — အောက်ချင်ရင် တိုး
@@ -225,294 +165,95 @@ const SPRITES = ['a1.png', 'a2.png', 'a3.png', 'a4.png', 'a5.png', 'a6.png']; //
 const stage = document.getElementById('stage');
 const logBox = document.getElementById('log');
 const users = new Map();
-if (location.search.includes('notools')) document.querySelectorAll('#tools,#status').forEach((e) => e.classList.add('hide'));
+if (location.search.includes('notools')) document.querySelectorAll('#tools,#status,#settingsBtn,#menuBtn').forEach((e) => e.classList.add('hide'));
 
-// ===== Settings, Connection, Music, Host Camera & Auto Voice =====
-const SETTINGS_KEY = 'heaven_hell_settings_v1';
-const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-if (typeof savedCfg.judgeFrameMs === 'number') JUDGE_FRAME_MS = savedCfg.judgeFrameMs;
-
-const bgAudio = new Audio();
-bgAudio.loop = true;
-bgAudio.volume = typeof savedCfg.musicVol === 'number' ? savedCfg.musicVol : 0.6;
-
+// ===== Settings / Connection / Music / Host camera / Auto voice =====
+const SKEY = 'heaven_hell_settings_v1', $ = (id) => document.getElementById(id);
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) {}
+if (typeof cfg.frameMs === 'number') JUDGE_FRAME_MS = cfg.frameMs;
+const bgAudio = new Audio(); bgAudio.loop = true; bgAudio.volume = cfg.vol ?? 0.6;
 const voiceAudio = new Audio();
-let voiceClipUrl = '';
-let musicFileUrl = '';
-let camStream = null;
-let socket = null;
+let voiceUrl = '', musicUrl = '', camStream = null, socket = null, wantConn = false, retry = null;
+const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(cfg)); } catch (e) {} };
+const speaking = (on) => $('hostRing').classList.toggle('speaking', !!on);
+$('voiceEnabled').checked = cfg.voice ?? true; $('ttsEnabled').checked = cfg.tts ?? true;
 
-function setHostSpeaking(on) {
-  const ring = document.getElementById('hostRing');
-  if (ring) ring.classList.toggle('speaking', !!on);
-}
-
-function triggerHostVoice(text) {
-  const voiceEnabled = document.getElementById('voiceEnabled')?.checked ?? (savedCfg.voiceEnabled ?? true);
-  if (!voiceEnabled) return;
-  const ttsEnabled = document.getElementById('ttsEnabled')?.checked ?? (savedCfg.ttsEnabled ?? true);
-
-  if (voiceClipUrl) {
-    voiceAudio.pause();
-    voiceAudio.currentTime = 0;
-    voiceAudio.src = voiceClipUrl;
-    setHostSpeaking(true);
-    voiceAudio.onended = () => setHostSpeaking(false);
-    voiceAudio.onerror = () => setHostSpeaking(false);
-    voiceAudio.play().catch(() => setHostSpeaking(false));
-  }
-
-  if (ttsEnabled && 'speechSynthesis' in window && text) {
+function hostVoice(text) {
+  if (!$('voiceEnabled').checked) return;
+  if (voiceUrl) { voiceAudio.src = voiceUrl; speaking(true); voiceAudio.onended = voiceAudio.onerror = () => speaking(false); voiceAudio.play().catch(() => speaking(false)); }
+  if ($('ttsEnabled').checked && 'speechSynthesis' in window && text && !speechSynthesis.speaking) {
     try {
-      const clean = text.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim();
-      if (!clean) return;
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = 'my-MM';
-      u.onstart = () => setHostSpeaking(true);
-      u.onend = () => setHostSpeaking(false);
-      u.onerror = () => setHostSpeaking(false);
-      speechSynthesis.speak(u);
+      const clean = text.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim(); if (!clean) return;
+      const u = new SpeechSynthesisUtterance(clean); u.lang = 'my-MM';
+      u.onstart = () => speaking(true); u.onend = u.onerror = () => speaking(false); speechSynthesis.speak(u);
     } catch (e) {}
   }
 }
-
-function testHostVoice(msg) {
-  triggerHostVoice(msg);
-}
-
-function applyHostAvatar(dataUrl) {
-  const ring = document.getElementById('hostRing');
-  const lbl = document.getElementById('hostAvatarLabel');
-  if (!ring) return;
-  if (dataUrl) {
-    ring.style.backgroundImage = `url(${dataUrl})`;
-    if (lbl) lbl.style.display = 'none';
-  } else {
-    ring.style.backgroundImage = '';
-    if (lbl && !document.getElementById('hostCam')?.classList.contains('on')) lbl.style.display = '';
-  }
-}
-
+function applyHostAvatar(d) { $('hostRing').style.backgroundImage = d ? `url(${d})` : ''; $('hostAvatarLabel').style.display = d ? 'none' : ''; }
 async function toggleHostCam() {
-  const vid = document.getElementById('hostCam');
-  const btn = document.getElementById('camToggleBtn');
-  if (camStream) {
-    camStream.getTracks().forEach((t) => t.stop());
-    camStream = null;
-    vid.srcObject = null;
-    vid.classList.remove('on');
-    if (btn) btn.textContent = '📷 Camera ဖွင့်';
-    return;
-  }
-  try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-    vid.srcObject = camStream;
-    vid.classList.add('on');
-    if (btn) btn.textContent = '⏹ Camera ပိတ်';
-  } catch (err) {
-    say('Camera ဖွင့်၍ မရပါ');
-  }
+  const v = $('hostCam'), b = $('camToggleBtn');
+  if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; v.srcObject = null; v.classList.remove('on'); b.textContent = '📷 Camera ဖွင့်'; return; }
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); v.srcObject = camStream; v.classList.add('on'); b.textContent = '⏹ Camera ပိတ်'; }
+  catch (e) { say('Camera ဖွင့်၍ မရပါ'); }
 }
-
-function setWsBadge(st, label) {
-  const pill = document.getElementById('wsStatus');
-  const btn = document.getElementById('connectBtn');
-  const topSt = document.getElementById('status');
-  if (pill) {
-    pill.className = 'status-pill ' + (st || '');
-    pill.textContent = label;
-  }
-  if (btn) {
-    if (st === 'connected') {
-      btn.textContent = 'Disconnect LIVE';
-      btn.classList.add('disconnect');
-    } else {
-      btn.textContent = 'Connect TikTok LIVE';
-      btn.classList.remove('disconnect');
-    }
-  }
-  if (topSt) {
-    topSt.textContent = label;
-    topSt.classList.toggle('ok', st === 'connected');
-  }
+function setBadge(st, label) {
+  const p = $('wsStatus'), b = $('connectBtn'), t = $('status');
+  p.className = 'status-pill ' + (st || ''); p.textContent = label;
+  b.textContent = (wantConn || st === 'connected') ? 'Disconnect LIVE' : 'Connect TikTok LIVE'; b.classList.toggle('disconnect', !!(wantConn || st === 'connected'));
+  t.textContent = label; t.classList.toggle('ok', st === 'connected');
 }
-
-function normalizeWsUrl(raw) {
-  const t = (raw || '').trim();
-  if (!t) return '';
-  if (/^wss?:\/\//i.test(t)) return t;
-  if (/^https:\/\//i.test(t)) return t.replace(/^https:\/\//i, 'wss://');
-  if (/^http:\/\//i.test(t)) return t.replace(/^http:\/\//i, 'ws://');
-  return 'wss://' + t;
+function normWs(raw) {
+  const t = (raw || '').trim(); if (!t) return '';
+  return /^wss?:\/\//i.test(t) ? t.replace(/\/+$/, '') : 'wss://' + t.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
-
+let curUrl = '', curUser = '';
+function openSock(url, user) {
+  clearTimeout(retry); curUrl = url; curUser = user;
+  try { if (socket) { socket.onclose = null; socket.close(); } } catch (e) {}
+  setBadge('connecting', 'Connecting...');
+  const s = socket = new WebSocket(url);
+  s.onopen = () => s.send(JSON.stringify({ action: 'connect', username: user }));
+  s.onmessage = (ev) => { try { handle(JSON.parse(ev.data)); } catch (e) {} };
+  s.onerror = () => setBadge('error', 'Server Error');
+  s.onclose = () => { socket = null; setBadge('', 'Offline'); if (wantConn) retry = setTimeout(() => openSock(url, user), 3000); };
+}
 function toggleTikTokConnect() {
-  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-    try {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ action: 'disconnect' }));
-      }
-      socket.onclose = null;
-      socket.close();
-    } catch (e) {}
-    socket = null;
-    setWsBadge('', 'Offline');
-    return;
+  const url = normWs($('wsUrlInput').value), user = $('usernameInput').value.trim().replace(/^@/, '');
+  const active = wantConn || socket;
+  if (active && (!url || (url === curUrl && user === curUser))) {   // တူတူမို့ ဖြတ်မယ်
+    wantConn = false; clearTimeout(retry); try { if (socket) { socket.onclose = null; socket.close(); } } catch (e) {} socket = null; setBadge('', 'Offline'); return;
   }
-
-  const wsUrl = normalizeWsUrl(document.getElementById('wsUrlInput').value);
-  const user = document.getElementById('usernameInput').value.trim();
-  if (!wsUrl || !user) {
-    alert('Server URL နှင့် TikTok Username ထည့်ပေးပါ။');
-    return;
-  }
-
-  savedCfg.wsUrl = wsUrl;
-  savedCfg.tiktokUser = user;
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...savedCfg, avatarData: (savedCfg.avatarData || '').length < 250000 ? (savedCfg.avatarData || '') : '' })); } catch (e) {}
-
-  setWsBadge('connecting', 'Connecting...');
-  socket = new WebSocket(wsUrl);
-
-  socket.onopen = () => {
-    socket.send(JSON.stringify({ action: 'connect', username: user }));
-  };
-
-  socket.onmessage = (ev) => {
-    try {
-      const msg = JSON.parse(ev.data);
-      if (msg.type === 'status') {
-        if (msg.status === 'connected' || msg.ok) setWsBadge('connected', msg.text || 'Connected');
-        else if (msg.status === 'connecting') setWsBadge('connecting', msg.text || 'Connecting...');
-        else setWsBadge('error', msg.message || msg.text || 'Offline');
-      } else {
-        handle(msg);
-      }
-    } catch (e) {}
-  };
-
-  socket.onerror = () => setWsBadge('error', 'Server Error');
-  socket.onclose = () => {
-    socket = null;
-    setWsBadge('', 'Offline');
-  };
+  if (!url) { alert('Server URL ထည့်ပေးပါ။'); return; }
+  cfg.wsUrl = url; cfg.user = user; persist(); wantConn = true; openSock(url, user);   // URL/username အသစ်နဲ့ ပြန်ချိတ်
 }
-
 function openSettings() {
-  document.getElementById('wsUrlInput').value = savedCfg.wsUrl || '';
-  document.getElementById('usernameInput').value = savedCfg.tiktokUser || '';
-  document.getElementById('speedRange').value = JUDGE_FRAME_MS;
-  document.getElementById('speedVal').textContent = JUDGE_FRAME_MS;
-  document.getElementById('voiceEnabled').checked = savedCfg.voiceEnabled ?? true;
-  document.getElementById('ttsEnabled').checked = savedCfg.ttsEnabled ?? true;
-  const pct = Math.round((bgAudio.volume ?? 0.6) * 100);
-  document.getElementById('musicVol').value = pct;
-  document.getElementById('volVal').textContent = pct;
-  document.getElementById('settingsModal').classList.add('open');
+  $('wsUrlInput').value = cfg.wsUrl || (location.protocol.startsWith('http') ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host : '');
+  $('usernameInput').value = cfg.user || '';
+  $('speedRange').value = JUDGE_FRAME_MS; $('speedVal').textContent = JUDGE_FRAME_MS;
+  const pct = Math.round(bgAudio.volume * 100); $('musicVol').value = pct; $('volVal').textContent = pct;
+  $('settingsModal').classList.add('open');
 }
-
-function closeSettings() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-function setSpeedPreset(ms) {
-  JUDGE_FRAME_MS = ms;
-  document.getElementById('speedRange').value = ms;
-  document.getElementById('speedVal').textContent = ms;
-}
-
+const closeSettings = () => $('settingsModal').classList.remove('open');
+function setSpeedPreset(ms) { JUDGE_FRAME_MS = ms; $('speedRange').value = ms; $('speedVal').textContent = ms; }
 function toggleMusic() {
-  const btn = document.getElementById('musicPlayBtn');
-  if (!bgAudio.src) {
-    document.getElementById('musicFile').click();
-    return;
-  }
-  if (bgAudio.paused) {
-    bgAudio.play().then(() => { if (btn) btn.textContent = '⏸ Pause'; }).catch(() => {});
-  } else {
-    bgAudio.pause();
-    if (btn) btn.textContent = '▶ Play';
-  }
+  if (!bgAudio.src) { $('musicFile').click(); return; }
+  if (bgAudio.paused) bgAudio.play().then(() => { $('musicPlayBtn').textContent = '⏸ Pause'; }).catch(() => {});
+  else pauseMusic();
 }
-
-function pauseMusic() {
-  bgAudio.pause();
-  const btn = document.getElementById('musicPlayBtn');
-  if (btn) btn.textContent = '▶ Play';
-}
-
+function pauseMusic() { bgAudio.pause(); $('musicPlayBtn').textContent = '▶ Play'; }
 function saveAndCloseSettings() {
-  const next = {
-    wsUrl: normalizeWsUrl(document.getElementById('wsUrlInput').value),
-    tiktokUser: document.getElementById('usernameInput').value.trim(),
-    judgeFrameMs: Number(document.getElementById('speedRange').value) || 1200,
-    voiceEnabled: document.getElementById('voiceEnabled').checked,
-    ttsEnabled: document.getElementById('ttsEnabled').checked,
-    musicVol: Number(document.getElementById('musicVol').value) / 100,
-    avatarData: savedCfg.avatarData || ''
-  };
-  JUDGE_FRAME_MS = next.judgeFrameMs;
-  bgAudio.volume = next.musicVol;
-  Object.assign(savedCfg, next);
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, avatarData: next.avatarData.length < 250000 ? next.avatarData : '' })); } catch (e) {}
-  closeSettings();
+  Object.assign(cfg, { frameMs: JUDGE_FRAME_MS, voice: $('voiceEnabled').checked, tts: $('ttsEnabled').checked, vol: bgAudio.volume });
+  const u = $('usernameInput').value.trim().replace(/^@/, ''); if (u) cfg.user = u;
+  persist(); closeSettings();
 }
+function resetSettings() { localStorage.removeItem(SKEY); cfg = {}; JUDGE_FRAME_MS = 1200; bgAudio.volume = 0.6; applyHostAvatar(''); $('voiceEnabled').checked = $('ttsEnabled').checked = true; openSettings(); }
+$('speedRange').oninput = (e) => setSpeedPreset(Number(e.target.value));
+$('musicVol').oninput = (e) => { bgAudio.volume = e.target.value / 100; $('volVal').textContent = e.target.value; };
+$('musicFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (musicUrl) URL.revokeObjectURL(musicUrl); musicUrl = URL.createObjectURL(f); bgAudio.src = musicUrl; bgAudio.play().then(() => { $('musicPlayBtn').textContent = '⏸ Pause'; }).catch(() => {}); };
+$('voiceFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = URL.createObjectURL(f); };
+$('avatarFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { cfg.avatar = r.result.length < 400000 ? r.result : ''; persist(); applyHostAvatar(r.result); }; r.readAsDataURL(f); };
+if (cfg.avatar) applyHostAvatar(cfg.avatar);
 
-function resetSettings() {
-  localStorage.removeItem(SETTINGS_KEY);
-  savedCfg.avatarData = '';
-  savedCfg.wsUrl = '';
-  savedCfg.tiktokUser = '';
-  JUDGE_FRAME_MS = 1200;
-  bgAudio.volume = 0.6;
-  applyHostAvatar('');
-  openSettings();
-}
-
-document.getElementById('speedRange').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  JUDGE_FRAME_MS = v;
-  document.getElementById('speedVal').textContent = v;
-});
-
-document.getElementById('musicVol').addEventListener('input', (e) => {
-  const pct = Number(e.target.value);
-  bgAudio.volume = pct / 100;
-  document.getElementById('volVal').textContent = pct;
-});
-
-document.getElementById('musicFile').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  if (musicFileUrl) URL.revokeObjectURL(musicFileUrl);
-  musicFileUrl = URL.createObjectURL(f);
-  bgAudio.src = musicFileUrl;
-  bgAudio.play().then(() => {
-    const btn = document.getElementById('musicPlayBtn');
-    if (btn) btn.textContent = '⏸ Pause';
-  }).catch(() => {});
-});
-
-document.getElementById('voiceFile').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  if (voiceClipUrl) URL.revokeObjectURL(voiceClipUrl);
-  voiceClipUrl = URL.createObjectURL(f);
-});
-
-document.getElementById('avatarFile').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    savedCfg.avatarData = rd.result;
-    applyHostAvatar(rd.result);
-  };
-  rd.readAsDataURL(f);
-});
-
-if (savedCfg.avatarData) applyHostAvatar(savedCfg.avatarData);
-// ==================================================
 
 function slot(id) { // user တစ်ယောက်ကို ပုံသေ x တည်နေရာ
   let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997;
@@ -522,7 +263,7 @@ function say(t) {
   const d = document.createElement('div'); d.className = 'logi'; d.textContent = t;
   logBox.appendChild(d); setTimeout(() => d.remove(), 6000);
   while (logBox.children.length > 4) logBox.firstChild.remove();
-  triggerHostVoice(t);
+  hostVoice(t);
 }
 function getUser(u) {
   const id = u.id || u.name;
@@ -576,11 +317,7 @@ function add(u, pts, isGift) {
 }
 
 function handle(m) {
-  if (m.type === 'status') {
-    if (m.status) setWsBadge(m.status, m.message || m.text || m.status);
-    else setWsBadge(m.ok ? 'connected' : 'error', m.text || '');
-    return;
-  }
+  if (m.type === 'status') { setBadge(m.ok ? 'connected' : 'error', m.text || ''); return; }
   if (m.type === 'join') add(m.user, POINTS.join);
   if (m.type === 'like') add(m.user, POINTS.like * (m.count || 1));
   if (m.type === 'chat') add(m.user, POINTS.comment);
@@ -681,14 +418,16 @@ setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r
       ctx.drawImage(list[i], a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0, L - (a.cx - a.x0) * s, 0, (a.x1 - a.x0) * s, H);
     };
     draw(seq[0]);
-    if (list.length > 1) {
-      const step = () => { k = (k + 1) % seq.length; draw(seq[k]); setTimeout(step, JUDGE_FRAME_MS); };
-      setTimeout(step, JUDGE_FRAME_MS);
-    }
+    if (list.length > 1) { const step = () => { k = (k + 1) % seq.length; draw(seq[k]); setTimeout(step, JUDGE_FRAME_MS); }; setTimeout(step, JUDGE_FRAME_MS); }
     cv.addEventListener('animationend', (e) => { if (e.animationName === 'jPoint') cv.classList.remove('point'); });
     window.judgePoint = () => { cv.classList.remove('point'); void cv.offsetWidth; cv.classList.add('point'); };
   }
 })();
+
+// ===== အလိုအလျောက် ချိတ်ဆက် (Render link ကနေ ဖွင့်ရင်) =====
+if (location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')) {
+  wantConn = true; openSock((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host, cfg.user || '');
+}
 
 // ===== စမ်းသပ်ခလုတ် / demo =====
 let n = 0, demoTimer = null;

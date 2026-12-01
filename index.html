@@ -64,8 +64,10 @@
   #status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e55;margin-right:6px}
   #status.ok::before{background:#3ddc84}
 
-  /* ===== Settings Panel ===== */
+  /* ===== Settings & Menu Panel ===== */
   #settingsBtn{position:absolute;top:58px;left:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;
+    border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
+  #menuBtn{position:absolute;top:58px;right:110px;z-index:8;font-size:12px;color:#ffe9a6;padding:4px 10px;border-radius:12px;
     border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
   #settingsModal{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:12px}
   #settingsModal.open{display:flex}
@@ -75,12 +77,18 @@
   .s-row{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ffffff1a}
   .s-row label{display:block;margin-bottom:4px;color:#e6e6e6}
   .s-row input[type="text"],.s-row input[type="range"]{width:100%;box-sizing:border-box}
-  .s-row input[type="text"]{padding:6px 8px;border-radius:8px;border:1px solid #555;background:#0d1019;color:#fff;font-size:12px;margin-bottom:6px}
+  .s-row input[type="text"]{padding:7px 9px;border-radius:8px;border:1px solid #3a3f4d;background:#1f222b;color:#fff;font-size:13px;margin-bottom:8px}
   .s-row input[type="file"]{width:100%;font-size:12px;color:#ccc}
   .s-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .s-btn{padding:5px 10px;border-radius:8px;border:0;background:#2e8f6e;color:#fff;font-size:12px;cursor:pointer}
   .s-btn.sec{background:#343a52}
   .s-btn.close{background:#8b2c2c}
+  .status-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:#374151;color:#d1d5db}
+  .status-pill.connected{background:#065f46;color:#6ee7b7}
+  .status-pill.connecting{background:#92400e;color:#fde68a}
+  .status-pill.error{background:#7f1d1d;color:#fca5a5}
+  .connect-btn{width:100%;padding:10px;border-radius:10px;border:none;background:#10b981;color:#052e16;font-weight:800;font-size:13px;cursor:pointer}
+  .connect-btn.disconnect{background:#ef4444;color:#fff}
 </style>
 </head>
 <body>
@@ -102,6 +110,7 @@
   </div>
 
   <button id="settingsBtn" onclick="openSettings()">⚙️ Settings</button>
+  <button id="menuBtn" onclick="openSettings()">☰</button>
   <div id="status">စမ်းသပ်မုဒ်</div>
   <div id="log"></div>
   <div id="tools">
@@ -119,12 +128,13 @@
       </h3>
 
       <div class="s-row">
-        <label>Render URL & TikTok @username</label>
-        <input type="text" id="renderUrlInput" placeholder="https://heaven-3.onrender.com">
-        <input type="text" id="tiktokUserInput" placeholder="@htoolay4786">
-        <div class="s-inline">
-          <button class="s-btn" onclick="applyAndReconnect()">🔗 ချိတ်မယ်</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <label style="margin:0;font-weight:700">🎵 TikTok LIVE ချိတ်ဆက်ရန်</label>
+          <span class="status-pill" id="wsStatus">Offline</span>
         </div>
+        <input type="text" id="wsUrlInput" placeholder="wss://heaven-3.onrender.com">
+        <input type="text" id="usernameInput" placeholder="@username">
+        <button class="connect-btn" id="connectBtn" onclick="toggleTikTokConnect()">Connect TikTok LIVE</button>
       </div>
 
       <div class="s-row">
@@ -178,10 +188,6 @@
 
 <script>
 // ===== ပြင်လို့ရတဲ့ setting =====
-// ===== Render & TikTok default setting =====
-const DEFAULT_RENDER_URL = 'https://heaven-3.onrender.com';
-const DEFAULT_TIKTOK_USERNAME = '@htoolay4786';
-
 // ===== ငရဲမင်း (Judge) =====
 const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
 const JUDGE_SEQUENCE = [0, 1];        // ပုံ အစဉ် (0=judge2.png လက်အပေါ်, 1=judge3.png လက်အောက်)
@@ -226,9 +232,6 @@ const SETTINGS_KEY = 'heaven_hell_settings_v1';
 const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 if (typeof savedCfg.judgeFrameMs === 'number') JUDGE_FRAME_MS = savedCfg.judgeFrameMs;
 
-let RENDER_URL = savedCfg.renderUrl || DEFAULT_RENDER_URL;
-let TIKTOK_USERNAME = savedCfg.tiktokUser || DEFAULT_TIKTOK_USERNAME;
-
 const bgAudio = new Audio();
 bgAudio.loop = true;
 bgAudio.volume = typeof savedCfg.musicVol === 'number' ? savedCfg.musicVol : 0.6;
@@ -237,8 +240,7 @@ const voiceAudio = new Audio();
 let voiceClipUrl = '';
 let musicFileUrl = '';
 let camStream = null;
-let activeWs = null;
-let reconnectTimer = null;
+let socket = null;
 
 function setHostSpeaking(on) {
   const ring = document.getElementById('hostRing');
@@ -312,9 +314,93 @@ async function toggleHostCam() {
   }
 }
 
+function setWsBadge(st, label) {
+  const pill = document.getElementById('wsStatus');
+  const btn = document.getElementById('connectBtn');
+  const topSt = document.getElementById('status');
+  if (pill) {
+    pill.className = 'status-pill ' + (st || '');
+    pill.textContent = label;
+  }
+  if (btn) {
+    if (st === 'connected') {
+      btn.textContent = 'Disconnect LIVE';
+      btn.classList.add('disconnect');
+    } else {
+      btn.textContent = 'Connect TikTok LIVE';
+      btn.classList.remove('disconnect');
+    }
+  }
+  if (topSt) {
+    topSt.textContent = label;
+    topSt.classList.toggle('ok', st === 'connected');
+  }
+}
+
+function normalizeWsUrl(raw) {
+  const t = (raw || '').trim();
+  if (!t) return '';
+  if (/^wss?:\/\//i.test(t)) return t;
+  if (/^https:\/\//i.test(t)) return t.replace(/^https:\/\//i, 'wss://');
+  if (/^http:\/\//i.test(t)) return t.replace(/^http:\/\//i, 'ws://');
+  return 'wss://' + t;
+}
+
+function toggleTikTokConnect() {
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+    try {
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ action: 'disconnect' }));
+      }
+      socket.onclose = null;
+      socket.close();
+    } catch (e) {}
+    socket = null;
+    setWsBadge('', 'Offline');
+    return;
+  }
+
+  const wsUrl = normalizeWsUrl(document.getElementById('wsUrlInput').value);
+  const user = document.getElementById('usernameInput').value.trim();
+  if (!wsUrl || !user) {
+    alert('Server URL နှင့် TikTok Username ထည့်ပေးပါ။');
+    return;
+  }
+
+  savedCfg.wsUrl = wsUrl;
+  savedCfg.tiktokUser = user;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...savedCfg, avatarData: (savedCfg.avatarData || '').length < 250000 ? (savedCfg.avatarData || '') : '' })); } catch (e) {}
+
+  setWsBadge('connecting', 'Connecting...');
+  socket = new WebSocket(wsUrl);
+
+  socket.onopen = () => {
+    socket.send(JSON.stringify({ action: 'connect', username: user }));
+  };
+
+  socket.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'status') {
+        if (msg.status === 'connected' || msg.ok) setWsBadge('connected', msg.text || 'Connected');
+        else if (msg.status === 'connecting') setWsBadge('connecting', msg.text || 'Connecting...');
+        else setWsBadge('error', msg.message || msg.text || 'Offline');
+      } else {
+        handle(msg);
+      }
+    } catch (e) {}
+  };
+
+  socket.onerror = () => setWsBadge('error', 'Server Error');
+  socket.onclose = () => {
+    socket = null;
+    setWsBadge('', 'Offline');
+  };
+}
+
 function openSettings() {
-  document.getElementById('renderUrlInput').value = RENDER_URL || '';
-  document.getElementById('tiktokUserInput').value = TIKTOK_USERNAME || '';
+  document.getElementById('wsUrlInput').value = savedCfg.wsUrl || '';
+  document.getElementById('usernameInput').value = savedCfg.tiktokUser || '';
   document.getElementById('speedRange').value = JUDGE_FRAME_MS;
   document.getElementById('speedVal').textContent = JUDGE_FRAME_MS;
   document.getElementById('voiceEnabled').checked = savedCfg.voiceEnabled ?? true;
@@ -355,47 +441,28 @@ function pauseMusic() {
   if (btn) btn.textContent = '▶ Play';
 }
 
-function collectSettings() {
-  const rawUrl = (document.getElementById('renderUrlInput')?.value ?? RENDER_URL).trim();
-  const rawUser = (document.getElementById('tiktokUserInput')?.value ?? TIKTOK_USERNAME).trim();
-  RENDER_URL = rawUrl || DEFAULT_RENDER_URL;
-  TIKTOK_USERNAME = rawUser ? (rawUser.startsWith('@') ? rawUser : '@' + rawUser) : '';
-  JUDGE_FRAME_MS = Number(document.getElementById('speedRange').value) || 1200;
-  bgAudio.volume = Number(document.getElementById('musicVol').value) / 100;
-
+function saveAndCloseSettings() {
   const next = {
-    renderUrl: RENDER_URL,
-    tiktokUser: TIKTOK_USERNAME,
-    judgeFrameMs: JUDGE_FRAME_MS,
+    wsUrl: normalizeWsUrl(document.getElementById('wsUrlInput').value),
+    tiktokUser: document.getElementById('usernameInput').value.trim(),
+    judgeFrameMs: Number(document.getElementById('speedRange').value) || 1200,
     voiceEnabled: document.getElementById('voiceEnabled').checked,
     ttsEnabled: document.getElementById('ttsEnabled').checked,
-    musicVol: bgAudio.volume,
+    musicVol: Number(document.getElementById('musicVol').value) / 100,
     avatarData: savedCfg.avatarData || ''
   };
+  JUDGE_FRAME_MS = next.judgeFrameMs;
+  bgAudio.volume = next.musicVol;
   Object.assign(savedCfg, next);
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, avatarData: next.avatarData.length < 250000 ? next.avatarData : '' })); } catch (e) {}
-}
-
-function applyAndReconnect() {
-  collectSettings();
-  connect(true);
-}
-
-function saveAndCloseSettings() {
-  const prevUrl = RENDER_URL;
-  const prevUser = TIKTOK_USERNAME;
-  collectSettings();
   closeSettings();
-  if (prevUrl !== RENDER_URL || prevUser !== TIKTOK_USERNAME) {
-    connect(true);
-  }
 }
 
 function resetSettings() {
   localStorage.removeItem(SETTINGS_KEY);
   savedCfg.avatarData = '';
-  RENDER_URL = DEFAULT_RENDER_URL;
-  TIKTOK_USERNAME = DEFAULT_TIKTOK_USERNAME;
+  savedCfg.wsUrl = '';
+  savedCfg.tiktokUser = '';
   JUDGE_FRAME_MS = 1200;
   bgAudio.volume = 0.6;
   applyHostAvatar('');
@@ -509,7 +576,11 @@ function add(u, pts, isGift) {
 }
 
 function handle(m) {
-  if (m.type === 'status') { const el = document.getElementById('status'); el.textContent = m.text; el.classList.toggle('ok', !!m.ok); return; }
+  if (m.type === 'status') {
+    if (m.status) setWsBadge(m.status, m.message || m.text || m.status);
+    else setWsBadge(m.ok ? 'connected' : 'error', m.text || '');
+    return;
+  }
   if (m.type === 'join') add(m.user, POINTS.join);
   if (m.type === 'like') add(m.user, POINTS.like * (m.count || 1));
   if (m.type === 'chat') add(m.user, POINTS.comment);
@@ -618,39 +689,6 @@ setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r
     window.judgePoint = () => { cv.classList.remove('point'); void cv.offsetWidth; cv.classList.add('point'); };
   }
 })();
-
-// ===== server ချိတ်ဆက် =====
-function buildWsUrl() {
-  const cleanUser = encodeURIComponent((TIKTOK_USERNAME || '').trim());
-  const raw = (RENDER_URL || '').trim();
-  if (raw) {
-    const wsBase = raw.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://').replace(/\/+$/, '');
-    return cleanUser ? `${wsBase}?user=${cleanUser}` : wsBase;
-  }
-  const base = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
-  return cleanUser ? `${base}?user=${cleanUser}` : base;
-}
-
-function connect(force) {
-  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-  if (activeWs) {
-    try {
-      activeWs.onclose = null;
-      activeWs.close();
-    } catch (e) {}
-    activeWs = null;
-  }
-  const ws = new WebSocket(buildWsUrl());
-  activeWs = ws;
-  ws.onmessage = (e) => {
-    try { handle(JSON.parse(e.data)); } catch (err) {}
-  };
-  ws.onclose = () => {
-    if (activeWs === ws) activeWs = null;
-    reconnectTimer = setTimeout(() => connect(false), force ? 1000 : 3000);
-  };
-}
-if (location.protocol.startsWith('http')) connect(false);
 
 // ===== စမ်းသပ်ခလုတ် / demo =====
 let n = 0, demoTimer = null;

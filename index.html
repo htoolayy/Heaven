@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>နတ်ပြည် / ငရဲပြည်</title>
+<style>
+  /* နောက်ခံပုံ ကိုယ်ပိုင်ထည့်ချင်ရင် bg.jpg ကို ဒီ folder ထဲထည့်ပါ */
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Sans Myanmar","Padauk",sans-serif}
+  #stage{position:relative;width:100vw;height:100vh;max-width:56.25vh;margin:0 auto;overflow:hidden;
+    background:url(bg.jpg) center/cover no-repeat,
+      linear-gradient(#f7e7a8 0%,#9fd3c7 33%,#5b7f86 50%,#6b2218 58%,#b3330f 82%,#ff7a1a 100%)}
+  .title{position:absolute;top:0;left:0;right:0;padding:12px;text-align:center;color:#ffe9a6;font-size:22px;
+    background:rgba(15,10,30,.85);border-bottom:2px solid #b8923a;z-index:5}
+  .zone{position:absolute;left:12px;padding:6px 16px;border-radius:20px;background:rgba(15,15,35,.85);color:#fff;font-size:18px;z-index:4}
+  #zHeaven{top:11%} #zHell{top:66%}
+  .av{position:absolute;width:64px;margin-left:-32px;text-align:center;transition:left 1.2s ease, top 1.6s cubic-bezier(.3,.8,.3,1);z-index:3}
+  .av .pic{width:48px;height:48px;border-radius:50%;margin:0 auto;border:3px solid #fff;background:#444 center/cover;
+    color:#fff;font:700 22px/42px sans-serif;box-shadow:0 2px 8px #0008;transition:transform 1.2s}
+  .av.hell .pic{transform:rotate(90deg);border-color:#ff6a3a}
+  .av.heaven .pic{border-color:#ffd54a;box-shadow:0 0 16px #ffd54a}
+  .av .nm{display:inline-block;margin-top:4px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    padding:2px 8px;border-radius:12px;background:rgba(10,10,20,.8);color:#fff;font-size:12px}
+  #log{position:absolute;left:8px;bottom:70px;width:78%;z-index:6;display:flex;flex-direction:column;gap:6px}
+  .logi{background:rgba(10,15,30,.88);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;border:1px solid #2e8f6e;
+    animation:fade 6s forwards}
+  @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
+  #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:7}
+  #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc}
+  #tools.hide{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="title">(ပန်းပေးမလား ငရဲပြည်ဆင်းမလား?)</div>
+  <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
+  <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
+  <div id="log"></div>
+  <div id="tools">
+    <button onclick="test('join')">+ဝင်</button>
+    <button onclick="test('like')">❤️ like</button>
+    <button onclick="test('gift')">🌹 gift</button>
+  </div>
+</div>
+
+<script>
+// ===== ပြင်လို့ရတဲ့ setting =====
+const HEAVEN_AT = 10;      // merit ဒီအမှတ်ကျော်ရင် နတ်ပြည်
+const HELL_BELOW = 3;      // merit ဒီအောက်ရောက်ရင် ငရဲ
+const DECAY_MS = 3000;     // ဒီအချိန်တိုင်း merit ၁ လျော့
+const POINTS = { join: 4, like: 1, comment: 2, giftPerDiamond: 3 };
+const MAX_AVATARS = 24;
+// ================================
+
+const stage = document.getElementById('stage');
+const logBox = document.getElementById('log');
+const users = new Map();
+if (location.search.includes('notools')) document.getElementById('tools').classList.add('hide');
+
+function slot(id) { // user တစ်ယောက်ကို ပုံသေ x တည်နေရာ
+  let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return 14 + (h % 72);
+}
+function say(t) {
+  const d = document.createElement('div'); d.className = 'logi'; d.textContent = t;
+  logBox.appendChild(d); setTimeout(() => d.remove(), 6000);
+  while (logBox.children.length > 4) logBox.firstChild.remove();
+}
+function getUser(u) {
+  const id = u.id || u.name;
+  let r = users.get(id);
+  if (!r) {
+    if (users.size >= MAX_AVATARS) { const old = users.keys().next().value; users.get(old).el.remove(); users.delete(old); }
+    const el = document.createElement('div'); el.className = 'av';
+    const pic = document.createElement('div'); pic.className = 'pic';
+    if (u.pic) pic.style.backgroundImage = `url(${u.pic})`; else pic.textContent = (u.name || '?')[0];
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = u.name;
+    el.append(pic, nm); stage.appendChild(el);
+    r = { el, merit: 5, x: slot(id), zone: '' }; users.set(id, r);
+    el.style.left = r.x + '%'; el.style.top = '45%';
+    say(`${u.name} ဝင်လာပါပြီ`);
+  }
+  return r;
+}
+function place(r, name) {
+  const z = r.merit >= HEAVEN_AT ? 'heaven' : r.merit < HELL_BELOW ? 'hell' : 'mid';
+  r.el.style.left = r.x + '%';
+  r.el.style.top = z === 'heaven' ? '24%' : z === 'hell' ? '74%' : '48%';
+  r.el.className = 'av ' + z;
+  if (z !== r.zone) {
+    if (z === 'heaven') say(`${name} နတ်ပြည်တက်သွားပါပြီ ✨`);
+    if (z === 'hell') say(`${name} ငရဲပြည်ကို ဆင်းသွားပါပြီ`);
+    r.zone = z;
+  }
+}
+function add(u, pts) { const r = getUser(u); r.merit = Math.min(30, r.merit + pts); place(r, u.name); }
+
+function handle(m) {
+  if (m.type === 'join') add(m.user, POINTS.join);
+  if (m.type === 'like') add(m.user, POINTS.like * (m.count || 1));
+  if (m.type === 'chat') add(m.user, POINTS.comment);
+  if (m.type === 'gift') { add(m.user, POINTS.giftPerDiamond * (m.diamonds || 1)); say(`${m.user.name} က ${m.name} ပေးလိုက်တယ် 🎁`); }
+}
+setInterval(() => users.forEach((r) => { r.merit = Math.max(0, r.merit - 1); place(r, r.el.querySelector('.nm').textContent); }), DECAY_MS);
+
+// ===== server ချိတ်ဆက် =====
+function connect() {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 3000);
+}
+if (location.protocol.startsWith('http')) connect();
+
+// ===== စမ်းသပ်ခလုတ် =====
+let n = 0;
+function test(kind) {
+  const names = ['Min Khant', 'Hnin Wai', 'Ko Kyaw', 'Thura', 'Zayar', 'Su Su'];
+  const name = names[n++ % names.length];
+  const user = { id: name, name, pic: '' };
+  if (kind === 'gift') handle({ type: 'gift', user, name: 'Rose', diamonds: 3 });
+  else handle({ type: kind, user, count: 3 });
+}
+</script>
+</body>
+</html>

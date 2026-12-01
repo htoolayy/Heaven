@@ -39,16 +39,47 @@
     background:radial-gradient(ellipse at 50% 100%,rgba(255,140,30,.55),rgba(255,140,30,0) 70%);animation:pulse 2.4s ease-in-out infinite alternate}
   @keyframes pulse{from{opacity:.45}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.cl,#hellglow{animation:none}}
-  #log{position:absolute;left:8px;bottom:70px;width:78%;z-index:6;display:flex;flex-direction:column;gap:6px}
-  .logi{background:rgba(10,15,30,.88);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;border:1px solid #2e8f6e;
-    animation:fade 6s forwards}
+
+  /* ===== Notification (သစ်ပင်နား ရွှေ့ထားခြင်း) ===== */
+  #log{position:absolute;left:10%;top:42%;width:44%;max-height:22%;overflow:hidden;z-index:6;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+  .logi{background:rgba(10,15,30,.88);color:#fff;padding:5px 10px;border-radius:12px;font-size:12px;line-height:1.35;
+    border:1px solid #2e8f6e;box-shadow:0 2px 8px #0008;animation:fade 6s forwards}
   @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-  #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:7}
-  #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc}
+
+  /* ===== Host HtooLay (ငရဲပြည် စာသားအောက်) ===== */
+  #hostBox{position:absolute;left:12px;top:75%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #hostRing{position:relative;width:58px;height:58px;border-radius:50%;border:3px solid #ffd54a;background:#1c1b29 center/cover;
+    overflow:hidden;box-shadow:0 3px 12px #000a;display:flex;align-items:center;justify-content:center;color:#ffe9a6;font-weight:700;font-size:18px}
+  #hostRing.speaking{border-color:#3ddc84;box-shadow:0 0 16px #3ddc84}
+  #hostCam{display:none;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #hostCam.on{display:block}
+  #hostAvatarLabel{pointer-events:none}
+  #hostCam.on ~ #hostAvatarLabel{display:none}
+  #hostName{padding:2px 8px;border-radius:10px;background:rgba(15,15,35,.88);color:#ffe9a6;font-size:11px;border:1px solid #b8923a;white-space:nowrap}
+
+  #tools{position:absolute;bottom:6px;left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:7}
+  #tools button{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffcc;cursor:pointer}
   #tools.hide,#status.hide{display:none}
   #status{position:absolute;top:58px;right:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.65)}
   #status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e55;margin-right:6px}
   #status.ok::before{background:#3ddc84}
+
+  /* ===== Settings Panel ===== */
+  #settingsBtn{position:absolute;top:58px;left:8px;z-index:8;font-size:12px;color:#fff;padding:4px 10px;border-radius:12px;
+    border:1px solid #b8923a;background:rgba(15,15,35,.82);cursor:pointer}
+  #settingsModal{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:12px}
+  #settingsModal.open{display:flex}
+  #settingsCard{width:100%;max-width:360px;max-height:86vh;overflow-y:auto;background:#141724;color:#fff;border:1px solid #b8923a;
+    border-radius:14px;padding:14px;font-size:13px;box-shadow:0 8px 28px #000c}
+  #settingsCard h3{margin:0 0 10px;font-size:16px;color:#ffe9a6;display:flex;justify-content:space-between;align-items:center}
+  .s-row{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ffffff1a}
+  .s-row label{display:block;margin-bottom:4px;color:#e6e6e6}
+  .s-row input[type="range"]{width:100%}
+  .s-row input[type="file"]{width:100%;font-size:12px;color:#ccc}
+  .s-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .s-btn{padding:5px 10px;border-radius:8px;border:0;background:#2e8f6e;color:#fff;font-size:12px;cursor:pointer}
+  .s-btn.sec{background:#343a52}
+  .s-btn.close{background:#8b2c2c}
 </style>
 </head>
 <body>
@@ -60,6 +91,16 @@
   <div id="judge"><canvas id="judgeCv"></canvas></div>
   <div class="zone" id="zHeaven">✦ နတ်ပြည်</div>
   <div class="zone" id="zHell">🔥 ငရဲပြည်</div>
+
+  <div id="hostBox">
+    <div id="hostRing">
+      <video id="hostCam" autoplay playsinline muted></video>
+      <span id="hostAvatarLabel">H</span>
+    </div>
+    <div id="hostName">host HtooLay</div>
+  </div>
+
+  <button id="settingsBtn" onclick="openSettings()">⚙️ Settings</button>
   <div id="status">စမ်းသပ်မုဒ်</div>
   <div id="log"></div>
   <div id="tools">
@@ -68,6 +109,61 @@
     <button onclick="test('gift')">🌹 gift</button>
     <button onclick="toggleDemo()" id="demoBtn">▶ demo</button>
   </div>
+
+  <div id="settingsModal" onclick="if(event.target===this)closeSettings()">
+    <div id="settingsCard">
+      <h3>
+        <span>⚙️ Settings</span>
+        <button class="s-btn close" onclick="closeSettings()">✕</button>
+      </h3>
+
+      <div class="s-row">
+        <label>ငရဲမင်း လှုပ်ရှားမှုနှုန်း: <span id="speedVal">1200</span> ms</label>
+        <input type="range" id="speedRange" min="250" max="2500" step="50" value="1200">
+        <div class="s-inline" style="margin-top:4px">
+          <button class="s-btn sec" onclick="setSpeedPreset(1800)">နှေး</button>
+          <button class="s-btn sec" onclick="setSpeedPreset(1200)">ပုံမှန်နှေး</button>
+          <button class="s-btn sec" onclick="setSpeedPreset(600)">မြန်</button>
+        </div>
+      </div>
+
+      <div class="s-row">
+        <label>host HtooLay Camera & Avatar</label>
+        <div class="s-inline" style="margin-bottom:6px">
+          <button class="s-btn" id="camToggleBtn" onclick="toggleHostCam()">📷 Camera ဖွင့်</button>
+          <button class="s-btn sec" onclick="testHostVoice('မင်္ဂလာပါ ကျွန်တော် host HtooLay ပါ')">🔊 စကားသံစမ်း</button>
+        </div>
+        <label style="font-size:12px;color:#bbb">Avatar ပုံ ရွေးရန်:</label>
+        <input type="file" id="avatarFile" accept="image/*">
+      </div>
+
+      <div class="s-row">
+        <label>Auto စကားသံ (Auto Voice)</label>
+        <div class="s-inline" style="margin-bottom:6px">
+          <label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="voiceEnabled" checked> ဖွင့်ထားမယ်</label>
+          <label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ttsEnabled" checked> TTS ဖတ်မယ်</label>
+        </div>
+        <label style="font-size:12px;color:#bbb">ကိုယ့်အသံဖိုင် (Event ဖြစ်တိုင်း Auto ဖွင့်ရန်):</label>
+        <input type="file" id="voiceFile" accept="audio/*">
+      </div>
+
+      <div class="s-row">
+        <label>နောက်ခံသီချင်း (ကိုယ့်ဖိုင်ထဲက ရွေးရန်)</label>
+        <input type="file" id="musicFile" accept="audio/*" style="margin-bottom:6px">
+        <div class="s-inline" style="margin-bottom:6px">
+          <button class="s-btn" id="musicPlayBtn" onclick="toggleMusic()">▶ Play</button>
+          <button class="s-btn sec" onclick="pauseMusic()">⏸ Pause</button>
+        </div>
+        <label style="font-size:12px;color:#bbb">Volume: <span id="volVal">60</span>%</label>
+        <input type="range" id="musicVol" min="0" max="100" value="60">
+      </div>
+
+      <div class="s-inline" style="justify-content:flex-end">
+        <button class="s-btn sec" onclick="resetSettings()">Reset</button>
+        <button class="s-btn" onclick="saveAndCloseSettings()">သိမ်းမယ်</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -75,7 +171,7 @@
 // ===== ငရဲမင်း (Judge) =====
 const JUDGE_FILES = ['judge2.png', 'judge3.png'];  // ပုံတွေ အစဉ်လိုက် (ဖိုင်ထပ်ထည့်ချင်ရင် ဒီစာရင်းမှာ ထပ်ရေး)
 const JUDGE_SEQUENCE = [0, 1];        // ပုံ အစဉ် (0=judge2.png လက်အပေါ်, 1=judge3.png လက်အောက်)
-const JUDGE_FRAME_MS = 600;           // ပုံတစ်ပုံ ပြတဲ့ မီလီစက္ကန့် (များရင် နှေး)
+let JUDGE_FRAME_MS = 1200;          // ပုံတစ်ပုံ ပြတဲ့ မီလီစက္ကန့် (များရင် နှေး)
 const JUDGE_WIDTH = 42;               // ထိုင်ခုံအကျယ် (ဖန်သားပြင်အကျယ်ရဲ့ %) — ကြီးချင်ရင် တိုး
 const JUDGE_X = 77.5;                 // အလယ်ဗဟို တည်နေရာ ဘယ်-ညာ (%)
 const JUDGE_BOTTOM = 57;              // ခြေရင်း တည်နေရာ အပေါ်-အောက် (%) — အောက်ချင်ရင် တိုး
@@ -111,6 +207,202 @@ const logBox = document.getElementById('log');
 const users = new Map();
 if (location.search.includes('notools')) document.querySelectorAll('#tools,#status').forEach((e) => e.classList.add('hide'));
 
+// ===== Settings, Music, Host Camera & Auto Voice =====
+const SETTINGS_KEY = 'heaven_hell_settings_v1';
+const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+if (typeof savedCfg.judgeFrameMs === 'number') JUDGE_FRAME_MS = savedCfg.judgeFrameMs;
+
+const bgAudio = new Audio();
+bgAudio.loop = true;
+bgAudio.volume = typeof savedCfg.musicVol === 'number' ? savedCfg.musicVol : 0.6;
+
+const voiceAudio = new Audio();
+let voiceClipUrl = '';
+let musicFileUrl = '';
+let camStream = null;
+
+function setHostSpeaking(on) {
+  const ring = document.getElementById('hostRing');
+  if (ring) ring.classList.toggle('speaking', !!on);
+}
+
+function triggerHostVoice(text) {
+  const voiceEnabled = document.getElementById('voiceEnabled')?.checked ?? (savedCfg.voiceEnabled ?? true);
+  if (!voiceEnabled) return;
+  const ttsEnabled = document.getElementById('ttsEnabled')?.checked ?? (savedCfg.ttsEnabled ?? true);
+
+  if (voiceClipUrl) {
+    voiceAudio.pause();
+    voiceAudio.currentTime = 0;
+    voiceAudio.src = voiceClipUrl;
+    setHostSpeaking(true);
+    voiceAudio.onended = () => setHostSpeaking(false);
+    voiceAudio.onerror = () => setHostSpeaking(false);
+    voiceAudio.play().catch(() => setHostSpeaking(false));
+  }
+
+  if (ttsEnabled && 'speechSynthesis' in window && text) {
+    try {
+      const clean = text.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim();
+      if (!clean) return;
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'my-MM';
+      u.onstart = () => setHostSpeaking(true);
+      u.onend = () => setHostSpeaking(false);
+      u.onerror = () => setHostSpeaking(false);
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+}
+
+function testHostVoice(msg) {
+  triggerHostVoice(msg);
+}
+
+function applyHostAvatar(dataUrl) {
+  const ring = document.getElementById('hostRing');
+  const lbl = document.getElementById('hostAvatarLabel');
+  if (!ring) return;
+  if (dataUrl) {
+    ring.style.backgroundImage = `url(${dataUrl})`;
+    if (lbl) lbl.style.display = 'none';
+  } else {
+    ring.style.backgroundImage = '';
+    if (lbl && !document.getElementById('hostCam')?.classList.contains('on')) lbl.style.display = '';
+  }
+}
+
+async function toggleHostCam() {
+  const vid = document.getElementById('hostCam');
+  const btn = document.getElementById('camToggleBtn');
+  if (camStream) {
+    camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+    vid.srcObject = null;
+    vid.classList.remove('on');
+    if (btn) btn.textContent = '📷 Camera ဖွင့်';
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    vid.srcObject = camStream;
+    vid.classList.add('on');
+    if (btn) btn.textContent = '⏹ Camera ပိတ်';
+  } catch (err) {
+    say('Camera ဖွင့်၍ မရပါ');
+  }
+}
+
+function openSettings() {
+  document.getElementById('speedRange').value = JUDGE_FRAME_MS;
+  document.getElementById('speedVal').textContent = JUDGE_FRAME_MS;
+  document.getElementById('voiceEnabled').checked = savedCfg.voiceEnabled ?? true;
+  document.getElementById('ttsEnabled').checked = savedCfg.ttsEnabled ?? true;
+  const pct = Math.round((bgAudio.volume ?? 0.6) * 100);
+  document.getElementById('musicVol').value = pct;
+  document.getElementById('volVal').textContent = pct;
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function setSpeedPreset(ms) {
+  JUDGE_FRAME_MS = ms;
+  document.getElementById('speedRange').value = ms;
+  document.getElementById('speedVal').textContent = ms;
+}
+
+function toggleMusic() {
+  const btn = document.getElementById('musicPlayBtn');
+  if (!bgAudio.src) {
+    document.getElementById('musicFile').click();
+    return;
+  }
+  if (bgAudio.paused) {
+    bgAudio.play().then(() => { if (btn) btn.textContent = '⏸ Pause'; }).catch(() => {});
+  } else {
+    bgAudio.pause();
+    if (btn) btn.textContent = '▶ Play';
+  }
+}
+
+function pauseMusic() {
+  bgAudio.pause();
+  const btn = document.getElementById('musicPlayBtn');
+  if (btn) btn.textContent = '▶ Play';
+}
+
+function saveAndCloseSettings() {
+  const next = {
+    judgeFrameMs: Number(document.getElementById('speedRange').value) || 1200,
+    voiceEnabled: document.getElementById('voiceEnabled').checked,
+    ttsEnabled: document.getElementById('ttsEnabled').checked,
+    musicVol: Number(document.getElementById('musicVol').value) / 100,
+    avatarData: savedCfg.avatarData || ''
+  };
+  JUDGE_FRAME_MS = next.judgeFrameMs;
+  bgAudio.volume = next.musicVol;
+  Object.assign(savedCfg, next);
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, avatarData: next.avatarData.length < 250000 ? next.avatarData : '' })); } catch (e) {}
+  closeSettings();
+}
+
+function resetSettings() {
+  localStorage.removeItem(SETTINGS_KEY);
+  savedCfg.avatarData = '';
+  JUDGE_FRAME_MS = 1200;
+  bgAudio.volume = 0.6;
+  applyHostAvatar('');
+  openSettings();
+}
+
+document.getElementById('speedRange').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  JUDGE_FRAME_MS = v;
+  document.getElementById('speedVal').textContent = v;
+});
+
+document.getElementById('musicVol').addEventListener('input', (e) => {
+  const pct = Number(e.target.value);
+  bgAudio.volume = pct / 100;
+  document.getElementById('volVal').textContent = pct;
+});
+
+document.getElementById('musicFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (musicFileUrl) URL.revokeObjectURL(musicFileUrl);
+  musicFileUrl = URL.createObjectURL(f);
+  bgAudio.src = musicFileUrl;
+  bgAudio.play().then(() => {
+    const btn = document.getElementById('musicPlayBtn');
+    if (btn) btn.textContent = '⏸ Pause';
+  }).catch(() => {});
+});
+
+document.getElementById('voiceFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (voiceClipUrl) URL.revokeObjectURL(voiceClipUrl);
+  voiceClipUrl = URL.createObjectURL(f);
+});
+
+document.getElementById('avatarFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    savedCfg.avatarData = rd.result;
+    applyHostAvatar(rd.result);
+  };
+  rd.readAsDataURL(f);
+});
+
+if (savedCfg.avatarData) applyHostAvatar(savedCfg.avatarData);
+// ==================================================
+
 function slot(id) { // user တစ်ယောက်ကို ပုံသေ x တည်နေရာ
   let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997;
   return 14 + (h % 72);
@@ -119,6 +411,7 @@ function say(t) {
   const d = document.createElement('div'); d.className = 'logi'; d.textContent = t;
   logBox.appendChild(d); setTimeout(() => d.remove(), 6000);
   while (logBox.children.length > 4) logBox.firstChild.remove();
+  triggerHostVoice(t);
 }
 function getUser(u) {
   const id = u.id || u.name;
@@ -273,7 +566,10 @@ setInterval(() => users.forEach((r) => { if (!GIFT_MODE) r.merit = Math.max(0, r
       ctx.drawImage(list[i], a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0, L - (a.cx - a.x0) * s, 0, (a.x1 - a.x0) * s, H);
     };
     draw(seq[0]);
-    if (list.length > 1) setInterval(() => { k = (k + 1) % seq.length; draw(seq[k]); }, JUDGE_FRAME_MS);
+    if (list.length > 1) {
+      const step = () => { k = (k + 1) % seq.length; draw(seq[k]); setTimeout(step, JUDGE_FRAME_MS); };
+      setTimeout(step, JUDGE_FRAME_MS);
+    }
     cv.addEventListener('animationend', (e) => { if (e.animationName === 'jPoint') cv.classList.remove('point'); });
     window.judgePoint = () => { cv.classList.remove('point'); void cv.offsetWidth; cv.classList.add('point'); };
   }
